@@ -9,6 +9,15 @@
 #include "Border.hpp"
 #include "Territory.hpp"
 
+
+/**
+ * Main console application. 
+ * It allows users to interact with the game through various commands, such as:
+ * - viewing game information; 
+ * - managing territories and troops; and 
+ * - simulating player actions using Monte Carlo methods. 
+ * The application initializes a Risk game and provides a command-line interface for executing different operations related to the game state.
+ */
 int main() {
 
     Risk main_risk(2);
