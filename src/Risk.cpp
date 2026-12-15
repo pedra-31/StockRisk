@@ -1,8 +1,8 @@
-#include "War.hpp"
-#include "Territorio.hpp"
-#include "Jogador.hpp"
-#include "Divisa.hpp"
-#include "Continente.hpp"
+#include "Risk.hpp"
+#include "Territory.hpp"
+#include "Player.hpp"
+#include "Border.hpp"
+#include "Continent.hpp"
 
 Risk::Risk(int num_players) :
     _gen(std::random_device{}()) {

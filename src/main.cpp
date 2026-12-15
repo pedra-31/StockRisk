@@ -2,12 +2,12 @@
 #include <sstream>
 #include <string>
 
-#include "MonteCarloWar.hpp"
-#include "Jogador.hpp"
-#include "War.hpp"
-#include "Continente.hpp"
-#include "Divisa.hpp"
-#include "Territorio.hpp"
+#include "MonteCarloRisk.hpp"
+#include "Player.hpp"
+#include "Risk.hpp"
+#include "Continent.hpp"
+#include "Border.hpp"
+#include "Territory.hpp"
 
 int main() {
 

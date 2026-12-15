@@ -1,5 +1,5 @@
-#include "Continente.hpp"
-#include "Jogador.hpp"
+#include "Continent.hpp"
+#include "Player.hpp"
 
 Continent::Continent(std::string name, unsigned int conquest_points, std::vector<uint16_t> vertices):
     _name(name),

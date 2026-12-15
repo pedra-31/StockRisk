@@ -1,6 +1,6 @@
-#include "Jogador.hpp"
-#include "Territorio.hpp"
-#include "Divisa.hpp"
+#include "Player.hpp"
+#include "Territory.hpp"
+#include "Border.hpp"
 
 Player::Player(char name) :
     _name(name),

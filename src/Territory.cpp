@@ -1,4 +1,4 @@
-#include "Territorio.hpp"
+#include "Territory.hpp"
 
 Territory::Territory(uint16_t territory_id, std::string name, char player, unsigned int num_troops)
     : _territory_id(territory_id),

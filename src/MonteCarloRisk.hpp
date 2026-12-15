@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <random>
 #include <thread>
-#include "War.hpp"
+#include "Risk.hpp"
 
 class Territory;
 class Border;

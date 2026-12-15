@@ -1,4 +1,4 @@
-#include "Divisa.hpp"
+#include "Border.hpp"
 
 Border::Border(uint16_t v1_id, uint16_t v2_id):
     _v1(v1_id),

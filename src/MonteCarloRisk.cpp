@@ -1,8 +1,8 @@
-#include "MonteCarloWar.hpp"
-#include "Jogador.hpp"
-#include "Continente.hpp"
-#include "Divisa.hpp"
-#include "Territorio.hpp"
+#include "MonteCarloRisk.hpp"
+#include "Player.hpp"
+#include "Continent.hpp"
+#include "Border.hpp"
+#include "Territory.hpp"
 
 MonteCarloRisk::MonteCarloRisk(Risk& original)
     : _risk(original) {
