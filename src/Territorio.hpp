@@ -1,59 +1,55 @@
-#ifndef TERRITORIO_HPP
-#define TERRITORIO_HPP
+#ifndef TERRITORY_HPP
+#define TERRITORY_HPP
 
 #include <string>
 #include <iostream>
 #include <cstdint>
 
 /**
- * @class Territorio
- * @brief Classe auxiliar, desenhada para representar os vértices do mapa 
+ * @class Territory
+ * @brief Auxiliary class designed to represent map vertices
  */
-class Territorio {
+class Territory {
     private:
 
-        uint16_t _id_Territorio;
-        std::string _nome;
+        uint16_t _territory_id;
+        std::string _name;
         char _player;
-        unsigned int _num_tropas;
+        unsigned int _num_troops;
 
     public:
 
         /**
-         * @brief Construtor de Territorio
+         * @brief Territory constructor
          */
-        Territorio(uint16_t id_Territorio, std::string nome, char player, unsigned int tropas);
+        Territory(uint16_t territory_id, std::string name, char player, unsigned int troops);
 
-
-        //getters:
+        // Getters
         uint16_t get_id() const;
-        std::string get_nome() const;
+        std::string get_name() const;
         char get_player() const;
-        unsigned int get_num_tropas() const;
+        unsigned int get_num_troops() const;
 
-        //setters
-        void set_player(char novo_player);
-        void set_tropas(unsigned int numero);
+        // Setters
+        void set_player(char new_player);
+        void set_troops(unsigned int number);
 
         /**
-         * @brief Mostra no cout a situação do vértice
+         * @brief Prints the vertex status to stdout
          */
         void info() const;
 
         /**
-         * @brief += Sobrecarregado. Soma ao num de tropas que está posicionada no vértice
+         * @brief Overloaded +=. Adds to the number of troops stationed on the vertex
          */
-        Territorio& operator+=(unsigned int x);
+        Territory& operator+=(unsigned int x);
 
         /**
-         * @brief -= Sobrecarregado. Subtrai ao num de tropas que está posicionada no vértice
-         * Joga uma exceção
+         * @brief Overloaded -=. Subtracts from the number of troops stationed on the vertex
+         * Throws an exception
          */
-        Territorio& operator-=(unsigned int x);
+        Territory& operator-=(unsigned int x);
 
 };
-
-
-
 
 #endif

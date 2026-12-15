@@ -4,735 +4,704 @@
 #include "Divisa.hpp"
 #include "Continente.hpp"
 
-        War::War(int num_jogadores) :
-        _gen(std::random_device{}()){
-            if(num_jogadores == 0){ return; }
-            ler_territorios("../data/territorios.txt", num_jogadores);
-            ler_divisas("../data/divisas.txt");
-            ler_continentes("../data/continentes.txt");   
-        }
+Risk::Risk(int num_players) :
+    _gen(std::random_device{}()) {
+    if (num_players == 0) { return; }
+    read_territories("../data/territorios.txt", num_players);
+    read_borders("../data/divisas.txt");
+    read_continents("../data/continentes.txt");
+}
 
-        void War::ler_territorios(const std::string& caminho, unsigned int num_jogadores){
-            std::ifstream arq(caminho); 
-            if (!arq) {
-                throw std::runtime_error("Arquivo nao pode ser aberto: " + caminho + "\n");
+void Risk::read_territories(const std::string& path, unsigned int num_players) {
+    std::ifstream file(path);
+    if (!file) {
+        throw std::runtime_error("File could not be opened: " + path + "\n");
+    }
+
+    std::string name;
+    uint16_t id;
+    char player;
+    for (unsigned int i = 0; i < num_players; i++) {
+        _players.emplace_back(i + 97);
+    }
+
+    while (file >> name >> id >> player) {
+        for (auto& p : _players) {
+            if (p.get_name() == player) {
+                p.add_territory(Territory(id, name, player, 1));
+                break;
             }
+        }
+    }
+}
 
-            std::string nome;
+void Risk::read_borders(const std::string& path) {
+    std::ifstream file(path);
+    if (!file) {
+        throw std::runtime_error("File could not be opened: " + path + "\n");
+    }
+    std::vector<Border> borders;
+
+    uint16_t id_1;
+    uint16_t id_2;
+
+    while (file >> id_1 >> id_2) {
+        borders.push_back(Border(id_1, id_2));
+    }
+
+    _borders = borders;
+}
+
+void Risk::read_continents(const std::string& path) {
+    std::ifstream file(path);
+    if (!file) {
+        throw std::runtime_error("File could not be opened: " + path + "\n");
+    }
+
+    std::vector<Continent> continents;
+    std::string name;
+    unsigned int value;
+    int size;
+
+    while (file >> name >> value >> size) {
+        if (size < 0) {
+            throw std::runtime_error("Negative size in continent " + name);
+        }
+        std::vector<uint16_t> ids;
+        for (int i = 0; i < size; ++i) {
             uint16_t id;
-            char player;
-            for(unsigned int i = 0; i < num_jogadores; i++){
-                _jogadores.emplace_back(i+97);
+            if (!(file >> id)) {
+                throw std::runtime_error("Error reading id for continent " + name);
             }
-
-            while (arq >> nome >> id >> player) {
-                for(auto& j : _jogadores){
-                    if(j.get_nome() == player){
-                        j.adicionar_territorio(Territorio(id, nome, player, 1));
-                        break;
-                    }
-                }
-            }
+            ids.push_back(id);
         }
+        continents.emplace_back(name, value, ids);
+    }
 
-        void War::ler_divisas(const std::string& caminho){
-            std::ifstream arq(caminho);
-            if (!arq) {
-                throw std::runtime_error("Arquivo nao pode ser aberto: " + caminho + "\n");
-            }
-            std::vector<Divisa> divisas;
+    _continents = std::move(continents);
+}
 
-            std::string nome;
-            uint16_t id_1;
-            uint16_t id_2;
+Territory* Risk::get_territory(uint16_t territory_id) {
+    for (auto& p : _players) {
+        try {
+            return p.get_territory(territory_id);
+        } catch (const std::runtime_error&) {
 
-            while (arq >> id_1 >> id_2) {
-                divisas.push_back(Divisa(id_1, id_2));
-            }
-
-            _divisas = divisas;
+        } catch (...) {
+            std::cout << "Unexpected error in Risk::get_territory(uint16_t territory_id)\n";
         }
+    }
+    throw std::runtime_error("Risk::get_territory: Territory not found for any player: " + std::to_string(territory_id));
+}
 
-        void War::ler_continentes(const std::string& caminho){
-            std::ifstream arq(caminho);
-            if (!arq) {
-                throw std::runtime_error("Arquivo nao pode ser aberto: " + caminho + "\n");
-            }
+std::vector<char> Risk::get_player_order() const {
+    std::vector<char> list;
 
-            std::vector<Continente> continentes;
-            std::string nome;
-            unsigned int valor;
-            int tamanho;
+    for (auto& p : _players) {
+        list.push_back(p.get_name());
+    }
 
-            while (arq >> nome >> valor >> tamanho){
-                if (tamanho < 0) {
-                    throw std::runtime_error("Tamanho negativo em continente " + nome);
-                }
-                std::vector<uint16_t> ids;
-                for(int i = 0; i < tamanho; ++i){
+    return list;
+}
 
-                    
-                    uint16_t id;
-                    if (!(arq >> id)) {
-                        throw std::runtime_error("Erro de leitura de id para continente " + nome);
-                    }
-                    ids.push_back(id);
-                }
-                continentes.emplace_back(nome, valor, ids);
-            }
+Territory* Risk::get_territory(const std::string& name) {
+    for (auto& p : _players) {
+        try {
+            return p.get_territory(name);
+        } catch (const std::runtime_error&) {
 
-            _continentes = std::move(continentes);
+        } catch (...) {
+            std::cout << "Unexpected error in Risk::get_territory(const std::string& name)\n";
         }
+    }
+    throw std::runtime_error("Risk::get_territory: Territory not found for any player: " + name);
+}
 
-        Territorio* War::get_territorio(uint16_t id_territorio){
-            for(auto& j : _jogadores){
-                try{
-                    return j.get_territorio(id_territorio);
-                } catch(const std::runtime_error& e){
-
-                } catch(...){
-                    std::cout << "Erro inesperado em War::get_territorio(uint16_t id_territorio)\n";
-                }
-            }
-            throw std::runtime_error("War::get_territorio: Não foi encontrado esse território em jogador " + id_territorio);
+Player* Risk::get_player(char player) {
+    for (auto& p : _players) {
+        if (p.get_name() == player) {
+            return &p;
         }
+    }
+    throw std::runtime_error("Risk::get_player(char player): No player exists with name: " + std::string(1, player));
+}
 
-        std::vector<char> War::get_ordem_jogadores() const{
-            std::vector<char> lista;
+std::vector<uint16_t> Risk::get_adjacent_territory_ids(uint16_t territory_id) {
+    std::vector<uint16_t> list;
 
-            for(auto& j : _jogadores){
-                lista.push_back(j.get_nome());
-            }
-
-            return lista;
-        }
-
-        Territorio* War::get_territorio(const std::string& nome){
-            for(auto& j : _jogadores){
-                try{
-                    return j.get_territorio(nome);
-                } catch(const std::runtime_error& e){
-        
-                }  catch(...){
-                    std::cout << "Erro inesperado em War::get_territorio(const std::string& nome)\n";
-                }
-            }
-            throw std::runtime_error("War::get_territorio: Não foi encontrado esse território em jogador " + nome);
-        }
-
-        Jogador* War::get_jogador(char jogador){ 
-            for(auto& j : _jogadores){
-                if(j.get_nome() == jogador){
-                    return &j;
-                }
-            }
-            throw std::runtime_error("War::get_jogador(char jogador): Não existe jogador com esse nome: " + jogador);
-        }        
-
-        std::vector<uint16_t> War::get_id_territorios_adjacentes(uint16_t id_territorio){
-            std::vector<uint16_t> lista;
-
-            for(auto& d : _divisas){
-                if(d.tem_territorio(id_territorio)){
-                    if(d.get_v1() == id_territorio){
-                        lista.push_back(d.get_v2());
-                    } else {
-                        lista.push_back(d.get_v1());
-                    }
-                }
-            }
-
-            if(!lista.empty()){
-                return lista;
+    for (auto& b : _borders) {
+        if (b.has_territory(territory_id)) {
+            if (b.get_v1() == territory_id) {
+                list.push_back(b.get_v2());
             } else {
-                std::cout << id_territorio << std::endl;
-                return lista;
-            }
-        }
-
-        std::vector<uint16_t> War::get_id_territorios_adjacentes_com_inimigos(char jogador){
-            std::vector<uint16_t> lista;
-
-            Jogador* j = this->get_jogador(jogador);
-            auto t_jogador = j->get_id_territorios();
-
-            if(t_jogador.empty()){
-                return lista;
-            }
-
-            for(auto& t : t_jogador){ //t representa um id_territorio em _territorios de player
-                for(auto& t_adj : this->get_id_territorios_adjacentes(t)){ //t_adj é o id_territorio adjacente de um t
-                    if(
-                        !(std::find(t_jogador.begin(), t_jogador.end(), t_adj) != t_jogador.end()) && //Se t_adj não é de player e 
-                        !(std::find(lista.begin(), lista.end(), t) != lista.end()) //já não foi colocado na lista
-                    ){
-                        lista.push_back(t);
-                    }
-                }
-            }
-
-            return lista;
-        }
-
-        std::vector<Divisa> War::get_divisas_intessantes(char jogador){
-            //achando a lista de "territorios interessantes"
-
-            Jogador* j = this->get_jogador(jogador);
-            auto territorios_jogador = j->get_id_territorios();
-            std::vector<Territorio*> territorios_interessantes;
-
-            for(auto& id_t : territorios_jogador){
-                if(j->get_territorio(id_t)->get_num_tropas() > 1){
-                    territorios_interessantes.push_back(j->get_territorio(id_t));
-                }
-            }
-
-            std::vector<Divisa> divisas_interessantes;
-            for(auto& d : _divisas){
-                for(auto& t : territorios_interessantes){
-                    if(
-                        !(std::find(divisas_interessantes.begin(), divisas_interessantes.end(), d) != divisas_interessantes.end()) &&
-                        (d.get_v1() == t->get_id() || d.get_v2() == t->get_id()) && 
-                        ((this->get_territorio(d.get_v1())->get_player() == jogador && this->get_territorio(d.get_v2())->get_player() != jogador) || 
-                        (this->get_territorio(d.get_v1())->get_player() != jogador && this->get_territorio(d.get_v2())->get_player() == jogador))
-                    ){
-                        divisas_interessantes.push_back(d);
-                    }
-                }
-            }
-
-            return divisas_interessantes;
-        }   
-
-        unsigned int War::get_num_jogadores(){
-            return _jogadores.size();
-        }
-
-        void War::checa_jogadores() {
-            for (auto it = _jogadores.begin(); it != _jogadores.end(); ) {
-                if (it->get_id_territorios().empty()) {
-                    it = _jogadores.erase(it); // erase devolve o próximo iterador
-                } else {
-                    ++it;
-                }
-            }
-        }
-
-
-        void War::recebe_territorio(Jogador* j_atacante, Territorio* t_defesa) {
-            //Testa se j_atacante já possui t_defesa
-            for (auto& t_id : j_atacante->get_id_territorios()){
-                if(t_id == t_defesa->get_id()){
-                    throw std::runtime_error(
-                        std::string("War::recebe_territorio: Jogador atacante já possui o territorio ")
-                        + std::to_string(t_id)
-                    );
-                }
-            }
-
-            // 1️⃣ Descobre o defensor ANTES de alterar qualquer coisa
-            Jogador* j_defesa = this->get_jogador(t_defesa->get_player());
-
-            if (!j_defesa) {
-                throw std::runtime_error("War::recebe_territorio: Jogador defensor nao encontrado");
-            }
-
-            // 2️⃣ Remove o território do defensor
-            Territorio t = j_defesa->remover_territorio(t_defesa->get_id());
-
-            //Setta as tropas para 1
-            t.set_tropas(1);
-
-            // 3️⃣ Atualiza o dono do território
-            t.set_player(j_atacante->get_nome());
-
-            // 4️⃣ Adiciona ao atacante
-            j_atacante->adicionar_territorio(t);
-        }
-
-
-        void War::info(){
-            std::cout << "players restantes:" << _jogadores.size() << "\n\n";
-            std::cout << "Info jogadores:" << "\n";
-            for(auto& j : _jogadores){
-                j.info();
-                std::cout << "\n\n";
-            }
-            std::cout << "\n\nInfo divisas:" << "\n";
-            for(auto& d
-                 : _divisas){
-                d.info();
-            }
-            std::cout << "\n\nInfo continentes:" << "\n";
-            for(auto& c : _continentes){
-                c.info();
-            }
-        }
-
-        void War::info_territorios(){
-            std::cout << "Info territorios:" << "\n";
-            for(auto& j : _jogadores){
-                j.info_territorios();
-            }
-        }
-
-        void War::restart_gen(){
-            std::random_device rd;
-            _gen.seed(rd());
-        }
-
-        void War::restart_gen(uint32_t seed){
-            _gen.seed(seed);
-        }
-
-    unsigned int War::calcular_pontos_vitoria(char nome){
-        Jogador* j = this->get_jogador(nome);
-
-        unsigned int num_tropas = j->get_nome_territorios().size()*2 + j->get_num_tropas();
-
-        //somando quantidade de tropas providas pelos continentes
-        for(auto& c : _continentes){
-            //AHHHHHHHHHHHHHHHHHHH essa função deveria ser para jogador e não contrário, mas WHAREVER, vai ficar assim
-            if(c.possui_continente(j)){
-                num_tropas += c.get_pontos_conquista();
-            }
-        }
-
-        return num_tropas;
-    }
-
-    void War::simular_posicionar_tropas(char player){
-        if(get_num_jogadores() == 1){
-            return;
-        }
-
-        Jogador* j = this->get_jogador(player);
-
-        uint16_t num_tropas = j->get_tropas();
-        //somando quantidade de tropas providas pelos continentes
-        for(auto& c : _continentes){
-            //AHHHHHHHHHHHHHHHHHHH essa função deveria ser para jogador e não contrário, mas WHAREVER, vai ficar assim
-            if(c.possui_continente(j)){
-                num_tropas += c.get_pontos_conquista();
-            }
-        }
-
-        j->sorteia_carta();
-        auto v_adj = this->get_id_territorios_adjacentes_com_inimigos(player);
-
-        if(v_adj.empty()){
-            return;
-        }
-        
-        std::uniform_int_distribution<size_t> dist(0, v_adj.size() - 1);
-
-        for(uint16_t i = 0; i < num_tropas; i++){
-            this->get_jogador(player)->posicionar_tropa(v_adj[dist(_gen)], 1);
-        }
-    }
-
-    Divisa War::simular_atacar_divisa(char player){
-        //se só existe 1 player para a operação
-        if(get_num_jogadores() == 1){
-            return Divisa(0, 0);
-        }
-
-        //acho divisas_interessantes
-        auto divisas_interessantes = this->get_divisas_intessantes(player);
-
-
-        //Sorteio uma divisa qualquer
-        std::uniform_int_distribution<uint16_t> dist2(0, (uint16_t)divisas_interessantes.size() - 1);
-        Divisa d_ataque = divisas_interessantes[dist2(_gen)];
-        
-        
-        Territorio* t_ataque = this->get_territorio(d_ataque.get_v1());
-        Territorio* t_defesa = nullptr;
-        
-        //Se t_ataque é de player então v2 é o t_defesa
-        if(t_ataque->get_player() == player){
-            t_defesa = this->get_territorio(d_ataque.get_v2());
-        } else {
-            //Se não, é só inverter, e v2 é o t_ataque
-            t_defesa = t_ataque;
-            t_ataque = this->get_territorio(d_ataque.get_v2());
-        }
-
-                if(divisas_interessantes.empty()){
-            return Divisa(0, 0);
-        }
-
-        //Decide se vai atacar
-        std::uniform_real_distribution<double> u(0.0, 1.0);
-        int vantagem = t_ataque->get_num_tropas() - t_defesa->get_num_tropas();
-
-        double prob = 0.4 + 0.1 * vantagem;
-        prob = std::clamp(prob, 0.1, 0.95);
-
-        if (u(_gen) > prob) {
-            return Divisa(0, 0);
-        }
-        
-        std::uniform_real_distribution<double> uniform{0.0, 1.0};
-        double x = uniform(_gen);
-
-        uint16_t A; uint16_t D;
-
-        if(t_ataque->get_num_tropas() <= 3){
-            A = t_ataque->get_num_tropas() - 1;
-        } else {
-            A = 3;
-        }
-
-        if(t_defesa->get_num_tropas() <= 3){
-            D = t_defesa->get_num_tropas();
-        } else {
-            D = 3;
-        }
-
-        // Fanfic: A3 vs D3
-        if (A == 3 && D == 3) {
-            if (x < 0.3497){ //resultado = ResultadoRodada::A_perde_3;
-                *t_ataque -= 3;
-
-            } else if (x < 0.3497 + 0.2953){ //resultado = ResultadoRodada::A_perde_2_D_perde_1;
-                *t_ataque -= 2;  *t_defesa -= 1; 
-
-            } else if (x < 0.3497 + 0.2953 + 0.2248){ //resultado = ResultadoRodada::A_perde_1_D_perde_2;
-                *t_ataque -= 1;  *t_defesa -= 2; 
-
-            } else { //resultado = ResultadoRodada::D_perde_3;
-                *t_defesa -= 3; 
-            } 
-        }
-
-        // A2 vs D3
-        else if (A == 2 && D == 3) {
-            if (x < 0.4483) {                 // A perde 2
-                *t_ataque -= 2;
-
-            } else if (x < 0.4483 + 0.3241) { // A perde 1 / D perde 1
-                *t_ataque -= 1;
-                *t_defesa -= 1;
-
-            } else {                          // D perde 2
-                *t_defesa -= 2;
-            }
-        }
-
-        // A1 vs D3
-        else if (A == 1 && D == 3) {
-            if (x < 0.8264) { // atacante perde 1
-                *t_ataque -= 1;
-            } else {          // defensor perde 1
-                *t_defesa -= 1;
-            }
-        }
-
-        // Restante dos casos (War clássico)
-        // A3 vs D2
-        else if (A == 3 && D == 2) {
-            if (x < 0.2929) {//resultado = ResultadoRodada::A_perde_2;
-                *t_ataque -= 2;
-            
-            } else if (x < 0.2929 + 0.3358) {//resultado = ResultadoRodada::A_perde_1_D_perde_1;
-                *t_ataque -= 1; *t_defesa -= 1;
-            
-            } else {//resultado = ResultadoRodada::D_perde_2;
-                *t_defesa -= 2;
-            
-            }
-        }
-
-        // A2 vs D2
-        else if (A == 2 && D == 2) {
-            if (x < 0.2276) { //resultado = ResultadoRodada::A_perde_2;
-                *t_ataque -= 2;
-
-            } else if (x < 0.2276 + 0.3240) { //resultado = ResultadoRodada::A_perde_1_D_perde_1;
-                *t_ataque -= 1; *t_defesa -= 1;
-
-            } else { //resultado = ResultadoRodada::D_perde_2;
-                *t_defesa -= 2;
-            
-            }
-        }
-
-        // A3/A2 vs D1
-        else if ((A == 3 || A == 2) && D == 1) {
-            if (x < 0.3403) {  // atacante perde 1
-                *t_ataque -= 1;
-
-            } else {           // defensor perde 1
-                *t_defesa -= 1;
-
-            }
-        }
-
-        // A1 vs D1
-        else  if (A == 1 && D == 1) {
-            if (x < 0.4167) {//resultado = ResultadoRodada::A_perde_1;
-                *t_ataque -= 1;
-
-            } else { //resultado = ResultadoRodada::D_perde_1
-                *t_defesa -= 1;
-            }
-        }
-
-        if(t_defesa->get_num_tropas() == 0){
-            uint16_t id_defesa = t_defesa->get_id();
-            uint16_t id_ataque = t_ataque->get_id();
-
-            //função emcapetada kkkkkkkkk
-            Jogador* j_atacante = this->get_jogador(t_ataque->get_player());
-
-            this->recebe_territorio(j_atacante, t_defesa);
-
-            //Comportamento estranho... esse t_defesa fica apontando para o lugar "errado"
-            t_defesa = this->get_territorio(id_defesa);
-            t_ataque = this->get_territorio(id_ataque);
-            
-            if(t_ataque->get_num_tropas() <= 3){
-                *t_defesa += t_ataque->get_num_tropas()-2;
-                *t_ataque -= t_ataque->get_num_tropas()-1;
-            } else {
-                *t_defesa += 2;
-                *t_ataque -= 3;
-            }
-        }
-        return d_ataque;
-    }
-
-    void War::simular_atacar(char player){
-        //se só existe 1 player para a operação
-        if(get_num_jogadores() == 1){
-            return;
-        }
-
-        //acho divisas_interessantes
-        auto divisas_interessantes = this->get_divisas_intessantes(player);
-        
-        if(divisas_interessantes.empty()){
-            return;
-        }
-
-        //Sorteio uma divisa qualquer
-        std::uniform_int_distribution<uint16_t> dist2(0, (uint16_t)divisas_interessantes.size() - 1);
-        Divisa d_ataque = divisas_interessantes[dist2(_gen)];
-        
-        
-        Territorio* t_ataque = this->get_territorio(d_ataque.get_v1());
-        Territorio* t_defesa = nullptr;
-        
-        //Se t_ataque é de player então v2 é o t_defesa
-        if(t_ataque->get_player() == player){
-            t_defesa = this->get_territorio(d_ataque.get_v2());
-        } else {
-            //Se não, é só inverter, e v2 é o t_ataque
-            t_defesa = t_ataque;
-            t_ataque = this->get_territorio(d_ataque.get_v2());
-        }
-
-        //Decide se vai atacar
-        std::uniform_real_distribution<double> u(0.0, 1.0);
-        int vantagem = t_ataque->get_num_tropas() - t_defesa->get_num_tropas();
-
-        double prob = 0.4 + 0.1 * vantagem;
-        prob = std::clamp(prob, 0.1, 0.95);
-
-        if (u(_gen) > prob) {
-            return;
-        }
-        
-        std::uniform_real_distribution<double> uniform{0.0, 1.0};
-        double x = uniform(_gen);
-
-        uint16_t A; uint16_t D;
-
-        if(t_ataque->get_num_tropas() <= 3){
-            A = t_ataque->get_num_tropas() - 1;
-        } else {
-            A = 3;
-        }
-
-        if(t_defesa->get_num_tropas() <= 3){
-            D = t_defesa->get_num_tropas();
-        } else {
-            D = 3;
-        }
-
-        // Fanfic: A3 vs D3
-        if (A == 3 && D == 3) {
-            if (x < 0.3497){ //resultado = ResultadoRodada::A_perde_3;
-                *t_ataque -= 3;
-
-            } else if (x < 0.3497 + 0.2953){ //resultado = ResultadoRodada::A_perde_2_D_perde_1;
-                *t_ataque -= 2;  *t_defesa -= 1; 
-
-            } else if (x < 0.3497 + 0.2953 + 0.2248){ //resultado = ResultadoRodada::A_perde_1_D_perde_2;
-                *t_ataque -= 1;  *t_defesa -= 2; 
-
-            } else { //resultado = ResultadoRodada::D_perde_3;
-                *t_defesa -= 3; 
-            } 
-        }
-
-        // A2 vs D3
-        else if (A == 2 && D == 3) {
-            if (x < 0.4483) {                 // A perde 2
-                *t_ataque -= 2;
-
-            } else if (x < 0.4483 + 0.3241) { // A perde 1 / D perde 1
-                *t_ataque -= 1;
-                *t_defesa -= 1;
-
-            } else {                          // D perde 2
-                *t_defesa -= 2;
-            }
-        }
-
-        // A1 vs D3
-        else if (A == 1 && D == 3) {
-            if (x < 0.8264) { // atacante perde 1
-                *t_ataque -= 1;
-            } else {          // defensor perde 1
-                *t_defesa -= 1;
-            }
-        }
-
-        // Restante dos casos (War clássico)
-        // A3 vs D2
-        else if (A == 3 && D == 2) {
-            if (x < 0.2929) {//resultado = ResultadoRodada::A_perde_2;
-                *t_ataque -= 2;
-            
-            } else if (x < 0.2929 + 0.3358) {//resultado = ResultadoRodada::A_perde_1_D_perde_1;
-                *t_ataque -= 1; *t_defesa -= 1;
-            
-            } else {//resultado = ResultadoRodada::D_perde_2;
-                *t_defesa -= 2;
-            
-            }
-        }
-
-        // A2 vs D2
-        else if (A == 2 && D == 2) {
-            if (x < 0.2276) { //resultado = ResultadoRodada::A_perde_2;
-                *t_ataque -= 2;
-
-            } else if (x < 0.2276 + 0.3240) { //resultado = ResultadoRodada::A_perde_1_D_perde_1;
-                *t_ataque -= 1; *t_defesa -= 1;
-
-            } else { //resultado = ResultadoRodada::D_perde_2;
-                *t_defesa -= 2;
-            
-            }
-        }
-
-        // A3/A2 vs D1
-        else if ((A == 3 || A == 2) && D == 1) {
-            if (x < 0.3403) {  // atacante perde 1
-                *t_ataque -= 1;
-
-            } else {           // defensor perde 1
-                *t_defesa -= 1;
-
-            }
-        }
-
-        // A1 vs D1
-        else  if (A == 1 && D == 1) {
-            if (x < 0.4167) {//resultado = ResultadoRodada::A_perde_1;
-                *t_ataque -= 1;
-
-            } else { //resultado = ResultadoRodada::D_perde_1
-                *t_defesa -= 1;
-            }
-        }
-
-        if(t_defesa->get_num_tropas() == 0){
-            uint16_t id_defesa = t_defesa->get_id();
-            uint16_t id_ataque = t_ataque->get_id();
-
-            //função emcapetada kkkkkkkkk
-            Jogador* j_atacante = this->get_jogador(t_ataque->get_player());
-
-            this->recebe_territorio(j_atacante, t_defesa);
-
-            //Comportamento estranho... esse t_defesa fica apontando para o lugar "errado"
-            t_defesa = this->get_territorio(id_defesa);
-            t_ataque = this->get_territorio(id_ataque);
-            
-            if(t_ataque->get_num_tropas() <= 3){
-                *t_defesa += t_ataque->get_num_tropas()-2;
-                *t_ataque -= t_ataque->get_num_tropas()-1;
-            } else {
-                *t_defesa += 2;
-                *t_ataque -= 3;
+                list.push_back(b.get_v1());
             }
         }
     }
 
-    void War::simular_multi_ataques(char player){
-        //gera uma quantidade aleatoria de ataques para fazer
-        std::uniform_int_distribution<uint16_t> dist5(0, ((uint16_t)this->get_jogador(player)->get_num_tropas()/2) - 1);
-        for(int i = 0; i < dist5(_gen); i++){
-            this->checa_jogadores();
-            this->simular_atacar(player);
+    if (!list.empty()) {
+        return list;
+    } else {
+        std::cout << territory_id << std::endl;
+        return list;
+    }
+}
+
+std::vector<uint16_t> Risk::get_adjacent_enemy_territory_ids(char player) {
+    std::vector<uint16_t> list;
+
+    Player* p = this->get_player(player);
+    auto player_territories = p->get_territory_ids();
+
+    if (player_territories.empty()) {
+        return list;
+    }
+
+    for (auto& t : player_territories) { // t represents a territory_id in player's _territories
+        for (auto& t_adj : this->get_adjacent_territory_ids(t)) { // t_adj is an adjacent territory_id of t
+            if (
+                !(std::find(player_territories.begin(), player_territories.end(), t_adj) != player_territories.end()) && // If t_adj does not belong to player and
+                !(std::find(list.begin(), list.end(), t) != list.end()) // has not already been added to list
+            ) {
+                list.push_back(t);
+            }
         }
     }
 
-    void War::simular_reposicionar(char player) {
-        if(this->get_num_jogadores() == 1){
-            return;
-        } 
-        
-        Jogador* j = get_jogador(player);
-        if (!j) return;
+    return list;
+}
 
-        const auto& ids = j->get_id_territorios();
-        if (ids.empty()) return;
+std::vector<Border> Risk::get_interesting_borders(char player) {
+    // Finding the list of "interesting territories"
+    Player* p = this->get_player(player);
+    auto player_territories = p->get_territory_ids();
+    std::vector<Territory*> interesting_territories;
 
-        // Coleta territórios válidos (mais de 1 tropa)
-        std::vector<Territorio*> candidatos;
-        candidatos.reserve(ids.size());
-
-        for (uint16_t id : ids) {
-            Territorio* t = j->get_territorio(id);
-            if (t && t->get_num_tropas() > 1) {
-                candidatos.push_back(t);
-            }
-        }
-
-        if (candidatos.empty()) return;
-
-        // Sorteia território de origem
-        std::uniform_int_distribution<size_t> dist_origem(0, candidatos.size() - 1);
-        Territorio* origem = candidatos[dist_origem(_gen)];
-
-        int tropas_disponiveis = origem->get_num_tropas() - 1;
-        if (tropas_disponiveis <= 0) return;
-
-        std::uniform_int_distribution<int> dist_mov(1, tropas_disponiveis);
-        int movimentos = dist_mov(_gen);
-
-        const uint16_t origem_id = origem->get_id();
-
-        for (int i = 0; i < movimentos && origem->get_num_tropas() > 1; ++i) {
-            auto adj_ids = get_id_territorios_adjacentes(origem_id);
-            if (adj_ids.empty()) break;
-
-            std::uniform_int_distribution<size_t> dist_adj(0, adj_ids.size() - 1);
-            Territorio* destino = get_territorio(adj_ids[dist_adj(_gen)]);
-
-            if (!destino || destino->get_player() != player) {
-                continue;
-            }
-
-            *destino += 1;
-            *origem -= 1;
+    for (auto& id_t : player_territories) {
+        if (p->get_territory(id_t)->get_num_troops() > 1) {
+            interesting_territories.push_back(p->get_territory(id_t));
         }
     }
 
+    std::vector<Border> interesting_borders;
+    for (auto& b : _borders) {
+        for (auto& t : interesting_territories) {
+            if (
+                !(std::find(interesting_borders.begin(), interesting_borders.end(), b) != interesting_borders.end()) &&
+                (b.get_v1() == t->get_id() || b.get_v2() == t->get_id()) &&
+                ((this->get_territory(b.get_v1())->get_player() == player && this->get_territory(b.get_v2())->get_player() != player) ||
+                 (this->get_territory(b.get_v1())->get_player() != player && this->get_territory(b.get_v2())->get_player() == player))
+            ) {
+                interesting_borders.push_back(b);
+            }
+        }
+    }
 
-        War::~War() = default;  
+    return interesting_borders;
+}
+
+unsigned int Risk::get_num_players() {
+    return _players.size();
+}
+
+void Risk::check_players() {
+    for (auto it = _players.begin(); it != _players.end(); ) {
+        if (it->get_territory_ids().empty()) {
+            it = _players.erase(it); // erase returns the next iterator
+        } else {
+            ++it;
+        }
+    }
+}
+
+void Risk::receive_territory(Player* attacker, Territory* defender_territory) {
+    // Check if attacker already owns defender_territory
+    for (auto& t_id : attacker->get_territory_ids()) {
+        if (t_id == defender_territory->get_id()) {
+            throw std::runtime_error(
+                std::string("Risk::receive_territory: Attacking player already owns territory ")
+                + std::to_string(t_id)
+            );
+        }
+    }
+
+    // 1. Find the defender BEFORE modifying anything
+    Player* defender = this->get_player(defender_territory->get_player());
+
+    if (!defender) {
+        throw std::runtime_error("Risk::receive_territory: Defending player not found");
+    }
+
+    // 2. Remove territory from defender
+    Territory t = defender->remove_territory(defender_territory->get_id());
+
+    // Set troops to 1
+    t.set_troops(1);
+
+    // 3. Update territory owner
+    t.set_player(attacker->get_name());
+
+    // 4. Add to attacker
+    attacker->add_territory(t);
+}
+
+void Risk::info() {
+    std::cout << "Remaining players: " << _players.size() << "\n\n";
+    std::cout << "Player info:" << "\n";
+    for (auto& p : _players) {
+        p.info();
+        std::cout << "\n\n";
+    }
+    std::cout << "\n\nBorder info:" << "\n";
+    for (auto& b : _borders) {
+        b.info();
+    }
+    std::cout << "\n\nContinent info:" << "\n";
+    for (auto& c : _continents) {
+        c.info();
+    }
+}
+
+void Risk::info_territories() {
+    std::cout << "Territory info:" << "\n";
+    for (auto& p : _players) {
+        p.info_territories();
+    }
+}
+
+void Risk::restart_gen() {
+    std::random_device rd;
+    _gen.seed(rd());
+}
+
+void Risk::restart_gen(uint32_t seed) {
+    _gen.seed(seed);
+}
+
+unsigned int Risk::calculate_victory_points(char name) {
+    Player* p = this->get_player(name);
+
+    unsigned int num_troops = p->get_territory_names().size() * 2 + p->get_num_troops();
+
+    // Summing troops provided by continents
+    for (auto& c : _continents) {
+        // Note: this check could live on Player instead of Continent, keeping as-is for now
+        if (c.owns_continent(p)) {
+            num_troops += c.get_conquest_points();
+        }
+    }
+
+    return num_troops;
+}
+
+void Risk::simulate_place_troops(char player) {
+    if (get_num_players() == 1) {
+        return;
+    }
+
+    Player* p = this->get_player(player);
+
+    uint16_t num_troops = p->get_troops();
+    // Summing troops provided by continents
+    for (auto& c : _continents) {
+        // Note: this check could live on Player instead of Continent, keeping as-is for now
+        if (c.owns_continent(p)) {
+            num_troops += c.get_conquest_points();
+        }
+    }
+
+    p->draw_card();
+    auto adj_enemy_ids = this->get_adjacent_enemy_territory_ids(player);
+
+    if (adj_enemy_ids.empty()) {
+        return;
+    }
+
+    std::uniform_int_distribution<size_t> dist(0, adj_enemy_ids.size() - 1);
+
+    for (uint16_t i = 0; i < num_troops; i++) {
+        this->get_player(player)->place_troops(adj_enemy_ids[dist(_gen)], 1);
+    }
+}
+
+Border Risk::simulate_attack_border(char player) {
+    // If only 1 player remains, no attack can happen
+    if (get_num_players() == 1) {
+        return Border(0, 0);
+    }
+
+    // Find interesting borders
+    auto interesting_borders = this->get_interesting_borders(player);
+
+    if (interesting_borders.empty()) {
+        return Border(0, 0);
+    }
+
+    // Pick a random border
+    std::uniform_int_distribution<uint16_t> dist2(0, (uint16_t)interesting_borders.size() - 1);
+    Border attack_border = interesting_borders[dist2(_gen)];
+
+    Territory* attack_territory = this->get_territory(attack_border.get_v1());
+    Territory* defense_territory = nullptr;
+
+    // If attack_territory belongs to player, then v2 is defense_territory
+    if (attack_territory->get_player() == player) {
+        defense_territory = this->get_territory(attack_border.get_v2());
+    } else {
+        // Otherwise swap, and v2 is attack_territory
+        defense_territory = attack_territory;
+        attack_territory = this->get_territory(attack_border.get_v2());
+    }
+
+    // Decide whether to attack
+    std::uniform_real_distribution<double> u(0.0, 1.0);
+    int advantage = attack_territory->get_num_troops() - defense_territory->get_num_troops();
+
+    double prob = 0.4 + 0.1 * advantage;
+    prob = std::clamp(prob, 0.1, 0.95);
+
+    if (u(_gen) > prob) {
+        return Border(0, 0);
+    }
+
+    std::uniform_real_distribution<double> uniform{0.0, 1.0};
+    double x = uniform(_gen);
+
+    uint16_t A;
+    uint16_t D;
+
+    if (attack_territory->get_num_troops() <= 3) {
+        A = attack_territory->get_num_troops() - 1;
+    } else {
+        A = 3;
+    }
+
+    if (defense_territory->get_num_troops() <= 3) {
+        D = defense_territory->get_num_troops();
+    } else {
+        D = 3;
+    }
+
+    // A3 vs D3
+    if (A == 3 && D == 3) {
+        if (x < 0.3497) { // A loses 3
+            *attack_territory -= 3;
+        } else if (x < 0.3497 + 0.2953) { // A loses 2, D loses 1
+            *attack_territory -= 2;
+            *defense_territory -= 1;
+        } else if (x < 0.3497 + 0.2953 + 0.2248) { // A loses 1, D loses 2
+            *attack_territory -= 1;
+            *defense_territory -= 2;
+        } else { // D loses 3
+            *defense_territory -= 3;
+        }
+    }
+
+    // A2 vs D3
+    else if (A == 2 && D == 3) {
+        if (x < 0.4483) { // A loses 2
+            *attack_territory -= 2;
+        } else if (x < 0.4483 + 0.3241) { // A loses 1 / D loses 1
+            *attack_territory -= 1;
+            *defense_territory -= 1;
+        } else { // D loses 2
+            *defense_territory -= 2;
+        }
+    }
+
+    // A1 vs D3
+    else if (A == 1 && D == 3) {
+        if (x < 0.8264) { // attacker loses 1
+            *attack_territory -= 1;
+        } else { // defender loses 1
+            *defense_territory -= 1;
+        }
+    }
+
+    // Remaining cases (classic Risk)
+    // A3 vs D2
+    else if (A == 3 && D == 2) {
+        if (x < 0.2929) { // A loses 2
+            *attack_territory -= 2;
+        } else if (x < 0.2929 + 0.3358) { // A loses 1, D loses 1
+            *attack_territory -= 1;
+            *defense_territory -= 1;
+        } else { // D loses 2
+            *defense_territory -= 2;
+        }
+    }
+
+    // A2 vs D2
+    else if (A == 2 && D == 2) {
+        if (x < 0.2276) { // A loses 2
+            *attack_territory -= 2;
+        } else if (x < 0.2276 + 0.3240) { // A loses 1, D loses 1
+            *attack_territory -= 1;
+            *defense_territory -= 1;
+        } else { // D loses 2
+            *defense_territory -= 2;
+        }
+    }
+
+    // A3/A2 vs D1
+    else if ((A == 3 || A == 2) && D == 1) {
+        if (x < 0.3403) { // attacker loses 1
+            *attack_territory -= 1;
+        } else { // defender loses 1
+            *defense_territory -= 1;
+        }
+    }
+
+    // A1 vs D1
+    else if (A == 1 && D == 1) {
+        if (x < 0.4167) { // A loses 1
+            *attack_territory -= 1;
+        } else { // D loses 1
+            *defense_territory -= 1;
+        }
+    }
+
+    if (defense_territory->get_num_troops() == 0) {
+        uint16_t defense_id = defense_territory->get_id();
+        uint16_t attack_id = attack_territory->get_id();
+
+        Player* attacker = this->get_player(attack_territory->get_player());
+
+        this->receive_territory(attacker, defense_territory);
+
+        // Re-fetch pointers after territory vector reallocation
+        defense_territory = this->get_territory(defense_id);
+        attack_territory = this->get_territory(attack_id);
+
+        if (attack_territory->get_num_troops() <= 3) {
+            *defense_territory += attack_territory->get_num_troops() - 2;
+            *attack_territory -= attack_territory->get_num_troops() - 1;
+        } else {
+            *defense_territory += 2;
+            *attack_territory -= 3;
+        }
+    }
+    return attack_border;
+}
+
+void Risk::simulate_attack(char player) {
+    // If only 1 player remains, no attack can happen
+    if (get_num_players() == 1) {
+        return;
+    }
+
+    // Find interesting borders
+    auto interesting_borders = this->get_interesting_borders(player);
+
+    if (interesting_borders.empty()) {
+        return;
+    }
+
+    // Pick a random border
+    std::uniform_int_distribution<uint16_t> dist2(0, (uint16_t)interesting_borders.size() - 1);
+    Border attack_border = interesting_borders[dist2(_gen)];
+
+    Territory* attack_territory = this->get_territory(attack_border.get_v1());
+    Territory* defense_territory = nullptr;
+
+    // If attack_territory belongs to player, then v2 is defense_territory
+    if (attack_territory->get_player() == player) {
+        defense_territory = this->get_territory(attack_border.get_v2());
+    } else {
+        // Otherwise swap, and v2 is attack_territory
+        defense_territory = attack_territory;
+        attack_territory = this->get_territory(attack_border.get_v2());
+    }
+
+    // Decide whether to attack
+    std::uniform_real_distribution<double> u(0.0, 1.0);
+    int advantage = attack_territory->get_num_troops() - defense_territory->get_num_troops();
+
+    double prob = 0.4 + 0.1 * advantage;
+    prob = std::clamp(prob, 0.1, 0.95);
+
+    if (u(_gen) > prob) {
+        return;
+    }
+
+    std::uniform_real_distribution<double> uniform{0.0, 1.0};
+    double x = uniform(_gen);
+
+    uint16_t A;
+    uint16_t D;
+
+    if (attack_territory->get_num_troops() <= 3) {
+        A = attack_territory->get_num_troops() - 1;
+    } else {
+        A = 3;
+    }
+
+    if (defense_territory->get_num_troops() <= 3) {
+        D = defense_territory->get_num_troops();
+    } else {
+        D = 3;
+    }
+
+    // A3 vs D3
+    if (A == 3 && D == 3) {
+        if (x < 0.3497) { // A loses 3
+            *attack_territory -= 3;
+        } else if (x < 0.3497 + 0.2953) { // A loses 2, D loses 1
+            *attack_territory -= 2;
+            *defense_territory -= 1;
+        } else if (x < 0.3497 + 0.2953 + 0.2248) { // A loses 1, D loses 2
+            *attack_territory -= 1;
+            *defense_territory -= 2;
+        } else { // D loses 3
+            *defense_territory -= 3;
+        }
+    }
+
+    // A2 vs D3
+    else if (A == 2 && D == 3) {
+        if (x < 0.4483) { // A loses 2
+            *attack_territory -= 2;
+        } else if (x < 0.4483 + 0.3241) { // A loses 1 / D loses 1
+            *attack_territory -= 1;
+            *defense_territory -= 1;
+        } else { // D loses 2
+            *defense_territory -= 2;
+        }
+    }
+
+    // A1 vs D3
+    else if (A == 1 && D == 3) {
+        if (x < 0.8264) { // attacker loses 1
+            *attack_territory -= 1;
+        } else { // defender loses 1
+            *defense_territory -= 1;
+        }
+    }
+
+    // Remaining cases (classic Risk)
+    // A3 vs D2
+    else if (A == 3 && D == 2) {
+        if (x < 0.2929) { // A loses 2
+            *attack_territory -= 2;
+        } else if (x < 0.2929 + 0.3358) { // A loses 1, D loses 1
+            *attack_territory -= 1;
+            *defense_territory -= 1;
+        } else { // D loses 2
+            *defense_territory -= 2;
+        }
+    }
+
+    // A2 vs D2
+    else if (A == 2 && D == 2) {
+        if (x < 0.2276) { // A loses 2
+            *attack_territory -= 2;
+        } else if (x < 0.2276 + 0.3240) { // A loses 1, D loses 1
+            *attack_territory -= 1;
+            *defense_territory -= 1;
+        } else { // D loses 2
+            *defense_territory -= 2;
+        }
+    }
+
+    // A3/A2 vs D1
+    else if ((A == 3 || A == 2) && D == 1) {
+        if (x < 0.3403) { // attacker loses 1
+            *attack_territory -= 1;
+        } else { // defender loses 1
+            *defense_territory -= 1;
+        }
+    }
+
+    // A1 vs D1
+    else if (A == 1 && D == 1) {
+        if (x < 0.4167) { // A loses 1
+            *attack_territory -= 1;
+        } else { // D loses 1
+            *defense_territory -= 1;
+        }
+    }
+
+    if (defense_territory->get_num_troops() == 0) {
+        uint16_t defense_id = defense_territory->get_id();
+        uint16_t attack_id = attack_territory->get_id();
+
+        Player* attacker = this->get_player(attack_territory->get_player());
+
+        this->receive_territory(attacker, defense_territory);
+
+        // Re-fetch pointers after territory vector reallocation
+        defense_territory = this->get_territory(defense_id);
+        attack_territory = this->get_territory(attack_id);
+
+        if (attack_territory->get_num_troops() <= 3) {
+            *defense_territory += attack_territory->get_num_troops() - 2;
+            *attack_territory -= attack_territory->get_num_troops() - 1;
+        } else {
+            *defense_territory += 2;
+            *attack_territory -= 3;
+        }
+    }
+}
+
+void Risk::simulate_multi_attacks(char player) {
+    // Generate a random number of attacks to perform
+    std::uniform_int_distribution<uint16_t> dist5(0, ((uint16_t)this->get_player(player)->get_num_troops() / 2) - 1);
+    for (int i = 0; i < dist5(_gen); i++) {
+        this->check_players();
+        this->simulate_attack(player);
+    }
+}
+
+void Risk::simulate_reposition(char player) {
+    if (this->get_num_players() == 1) {
+        return;
+    }
+
+    Player* p = get_player(player);
+    if (!p) return;
+
+    const auto& ids = p->get_territory_ids();
+    if (ids.empty()) return;
+
+    // Collect valid territories (more than 1 troop)
+    std::vector<Territory*> candidates;
+    candidates.reserve(ids.size());
+
+    for (uint16_t id : ids) {
+        Territory* t = p->get_territory(id);
+        if (t && t->get_num_troops() > 1) {
+            candidates.push_back(t);
+        }
+    }
+
+    if (candidates.empty()) return;
+
+    // Pick a random origin territory
+    std::uniform_int_distribution<size_t> dist_origin(0, candidates.size() - 1);
+    Territory* origin = candidates[dist_origin(_gen)];
+
+    int available_troops = origin->get_num_troops() - 1;
+    if (available_troops <= 0) return;
+
+    std::uniform_int_distribution<int> dist_mov(1, available_troops);
+    int moves = dist_mov(_gen);
+
+    const uint16_t origin_id = origin->get_id();
+
+    for (int i = 0; i < moves && origin->get_num_troops() > 1; ++i) {
+        auto adj_ids = get_adjacent_territory_ids(origin_id);
+        if (adj_ids.empty()) break;
+
+        std::uniform_int_distribution<size_t> dist_adj(0, adj_ids.size() - 1);
+        Territory* destination = get_territory(adj_ids[dist_adj(_gen)]);
+
+        if (!destination || destination->get_player() != player) {
+            continue;
+        }
+
+        *destination += 1;
+        *origin -= 1;
+    }
+}
+
+Risk::~Risk() = default;

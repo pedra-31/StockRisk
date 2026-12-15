@@ -1,285 +1,286 @@
 #include "MonteCarloWar.hpp"
 #include "Jogador.hpp"
-#include "Continente.hpp"   
-#include "Divisa.hpp"   
-#include "Territorio.hpp" 
+#include "Continente.hpp"
+#include "Divisa.hpp"
+#include "Territorio.hpp"
 
-    MonteCarloWar::MonteCarloWar(War& original)
-        : _war(original){
-        }
+MonteCarloRisk::MonteCarloRisk(Risk& original)
+    : _risk(original) {
+}
 
-    War MonteCarloWar::encontrar_posicionamento(char player, unsigned int profundiadade, unsigned int tamanho_threads){
-        
-        if(tamanho_threads < 1 || profundiadade < 1){
-            return War(0);
-        }
+Risk MonteCarloRisk::find_placement(char player, unsigned int depth, unsigned int num_threads) {
 
-        struct data_pos {
-            War war;
-            unsigned int pontos_vitoria;
-
-            data_pos()
-                : war(0), pontos_vitoria(0) {
-            }
-            data_pos(const War& war)
-                : war(war), pontos_vitoria(1) {
-            }
-        };
-
-        std::vector<data_pos> resultados(tamanho_threads);
-        std::vector<std::thread> threads;
-
-        for (unsigned int i = 0; i < tamanho_threads; i++) {
-            threads.emplace_back([&, i, profundiadade, player]() {
-                War war = _war; // cópia explícita aqui
-
-                //Reseta o gerador de numeros aleatorios
-                war.restart_gen();
-
-                //Simula as posicições de forma aleatória
-                war.simular_posicionar_tropas(player);
-
-                //guarda o war em data
-                data_pos data(war);
-
-                //acaba a rodada desse player
-                war.simular_multi_ataques(player);
-                war.simular_reposicionar(player);
-
-                //acaba as rodadas de outros players
-                auto v = war.get_ordem_jogadores();
-                for(auto& nome_j : v){
-                    if(nome_j > player){
-                        war.simular_posicionar_tropas(nome_j);
-                        war.simular_multi_ataques(nome_j);
-                        war.simular_reposicionar(nome_j);
-                    }
-                }
-
-                //faz o loop de simulações 
-                for(unsigned int i = 0; i < profundiadade; i++){
-                    for(auto& nome_j : war.get_ordem_jogadores()){
-                        if(war.get_num_jogadores() == 1){
-                            break;
-                        } 
-                        war.simular_posicionar_tropas(nome_j);
-                        war.simular_multi_ataques(nome_j);
-                        war.simular_reposicionar(nome_j);
-                    }
-                    //se ainda existe o jogador player então soma pontos_vitoria
-                    for(auto& j : war.get_ordem_jogadores()){
-                        if(j == player){
-                            data.pontos_vitoria += war.calcular_pontos_vitoria(player);
-                            break;
-                        }
-                    }
-                }
-
-                // std::cout << data.pontos_vitoria << "\n";
-                resultados[i] = data;
-            });
-        }
-
-        for (auto& t : threads) {
-            t.join();
-        }
-
-        data_pos maior_data;
-
-        for(auto& data : resultados){
-            if(data.pontos_vitoria > maior_data.pontos_vitoria){
-                maior_data.pontos_vitoria = data.pontos_vitoria;
-                maior_data.war = data.war;
-            }
-        }
-
-        std::cout << "Pontos vitoria da thrend: " << maior_data.pontos_vitoria << "\n";
-        maior_data.war.info_territorios();
-
-        return maior_data.war;
+    if (num_threads < 1 || depth < 1) {
+        return Risk(0);
     }
 
-    void MonteCarloWar::encontrar_ataque(char player, unsigned int profundiadade, unsigned int tamanho_threads){
-        
-        if(tamanho_threads < 1 || profundiadade < 1){
-            return;
+    struct PlacementData {
+        Risk risk;
+        unsigned int victory_points;
+
+        PlacementData()
+            : risk(0), victory_points(0) {
         }
+        PlacementData(const Risk& risk)
+            : risk(risk), victory_points(1) {
+        }
+    };
 
-        struct data_pos {
-            War war;
-            unsigned int pontos_vitoria;
-            Divisa divisa;
+    std::vector<PlacementData> results(num_threads);
+    std::vector<std::thread> threads;
 
-            data_pos()
-                : war(0), pontos_vitoria(0), divisa(Divisa(0,0)){
+    for (unsigned int i = 0; i < num_threads; i++) {
+        threads.emplace_back([&, i, depth, player]() {
+            Risk risk = _risk; // explicit copy here
+
+            // Reset the random number generator
+            risk.restart_gen();
+
+            // Simulate troop placements randomly
+            risk.simulate_place_troops(player);
+
+            // Store the risk state in data
+            PlacementData data(risk);
+
+            // Finish this player's turn
+            risk.simulate_multi_attacks(player);
+            risk.simulate_reposition(player);
+
+            // Finish the turns of remaining players
+            auto player_order = risk.get_player_order();
+            for (auto& player_name : player_order) {
+                if (player_name > player) {
+                    risk.simulate_place_troops(player_name);
+                    risk.simulate_multi_attacks(player_name);
+                    risk.simulate_reposition(player_name);
+                }
             }
-            data_pos(const War& war, Divisa divisa)
-                : war(war), pontos_vitoria(1), divisa(divisa) {
-            }
-        };
 
-        std::vector<data_pos> resultados(tamanho_threads);
-        std::vector<std::thread> threads;
-
-        for (unsigned int i = 0; i < tamanho_threads; i++) {
-            threads.emplace_back([&, i, profundiadade, player]() {
-                War war = _war; // cópia explícita aqui
-
-                //Reseta o gerador de numeros aleatorios
-                war.restart_gen();
-
-                //Simula 1 ataque de forma aleatória e usa a função para retornar o ataque
-                Divisa d = war.simular_atacar_divisa(player);
-
-                //guarda o war em data
-                data_pos data(war, d);
-
-                //acaba a rodada desse player
-                war.simular_multi_ataques(player);
-                war.simular_reposicionar(player);
-
-                //acaba as rodadas de outros players
-                auto v = war.get_ordem_jogadores();
-                for(auto& nome_j : v){
-                    if(nome_j > player){
-                        war.simular_posicionar_tropas(nome_j);
-                        war.simular_multi_ataques(nome_j);
-                        war.simular_reposicionar(nome_j);
+            // Run the simulation loop
+            for (unsigned int d = 0; d < depth; d++) {
+                for (auto& player_name : risk.get_player_order()) {
+                    if (risk.get_num_players() == 1) {
+                        break;
+                    }
+                    risk.simulate_place_troops(player_name);
+                    risk.simulate_multi_attacks(player_name);
+                    risk.simulate_reposition(player_name);
+                }
+                // If player still exists, add victory_points
+                for (auto& p : risk.get_player_order()) {
+                    if (p == player) {
+                        data.victory_points += risk.calculate_victory_points(player);
+                        break;
                     }
                 }
-
-                //faz o loop de simulações 
-                for(unsigned int i = 0; i < profundiadade; i++){
-                    for(auto& nome_j : war.get_ordem_jogadores()){
-                        if(war.get_num_jogadores() == 1){
-                            break;
-                        } 
-                        war.simular_posicionar_tropas(nome_j);
-                        war.simular_multi_ataques(nome_j);
-                        war.simular_reposicionar(nome_j);
-                    }
-                    //se ainda existe o jogador player então soma pontos_vitoria
-                    for(auto& j : war.get_ordem_jogadores()){
-                        if(j == player){
-                            data.pontos_vitoria += war.calcular_pontos_vitoria(player);
-                            break;
-                        }
-                    }
-                }
-
-                // std::cout << data.pontos_vitoria << "\n";
-                resultados[i] = data;
-            });
-        }
-
-        for (auto& t : threads) {
-            t.join();
-        }
-
-        data_pos maior_data;
-
-        for(auto& data : resultados){
-            if(data.pontos_vitoria > maior_data.pontos_vitoria){
-                maior_data.pontos_vitoria = data.pontos_vitoria;
-                maior_data.divisa = data.divisa;
-                maior_data.war = data.war;
             }
-        }
 
-        std::cout << "Pontos vitoria da thrend: " << maior_data.pontos_vitoria << "\n";
-        std::cout << "Divisa atacada: "; maior_data.divisa.info();
-        maior_data.war.info_territorios();
+            // std::cout << data.victory_points << "\n";
+            results[i] = data;
+        });
     }
 
-    War MonteCarloWar::encontrar_reposicionamento(char player, unsigned int profundiadade, unsigned int tamanho_threads){
-        
-        if(tamanho_threads < 1 || profundiadade < 1){
-            return War(0);
-        }
-
-        struct data_pos {
-            War war;
-            unsigned int pontos_vitoria;
-
-            data_pos()
-                : war(0), pontos_vitoria(0) {
-            }
-            data_pos(const War& war)
-                : war(war), pontos_vitoria(1) {
-            }
-        };
-
-        std::vector<data_pos> resultados(tamanho_threads);
-        std::vector<std::thread> threads;
-
-        for (unsigned int i = 0; i < tamanho_threads; i++) {
-            threads.emplace_back([&, i, profundiadade, player]() {
-                War war = _war; // cópia explícita aqui
-
-                //Reseta o gerador de numeros aleatorios
-                war.restart_gen();
-
-                //Simula as reposicições de forma aleatória
-                war.simular_reposicionar(player);
-
-                //guarda o war em data
-                data_pos data(war);
-
-                //acaba as rodadas de outros players
-                auto v = war.get_ordem_jogadores();
-                for(auto& nome_j : v){
-                    if(nome_j > player){
-                        war.simular_posicionar_tropas(nome_j);
-                        war.simular_multi_ataques(nome_j);
-                        war.simular_reposicionar(nome_j);
-                    }
-                }
-
-                //faz o loop de simulações 
-                for(unsigned int i = 0; i < profundiadade; i++){
-                    for(auto& nome_j : war.get_ordem_jogadores()){
-                        if(war.get_num_jogadores() == 1){
-                            break;
-                        } 
-                        war.simular_posicionar_tropas(nome_j);
-                        war.simular_multi_ataques(nome_j);
-                        war.simular_reposicionar(nome_j);
-                    }
-                    //se ainda existe o jogador player então soma pontos_vitoria
-                    for(auto& j : war.get_ordem_jogadores()){
-                        if(j == player){
-                            data.pontos_vitoria += war.calcular_pontos_vitoria(player);
-                            break;
-                        }
-                    }
-                }
-
-                // std::cout << data.pontos_vitoria << "\n";
-                resultados[i] = data;
-            });
-        }
-
-        for (auto& t : threads) {
-            t.join();
-        }
-
-        data_pos maior_data;
-
-        for(auto& data : resultados){
-            if(data.pontos_vitoria > maior_data.pontos_vitoria){
-                maior_data.pontos_vitoria = data.pontos_vitoria;
-                maior_data.war = data.war;
-            }
-        }
-
-        std::cout << "Pontos vitoria da thrend: " << maior_data.pontos_vitoria << "\n";
-        maior_data.war.info_territorios();
-
-        return maior_data.war;
+    for (auto& t : threads) {
+        t.join();
     }
 
-    War* MonteCarloWar::get_war(){
-        return &_war;
+    PlacementData best_data;
+
+    for (auto& data : results) {
+        if (data.victory_points > best_data.victory_points) {
+            best_data.victory_points = data.victory_points;
+            best_data.risk = data.risk;
+        }
     }
 
-    MonteCarloWar::~MonteCarloWar() = default;
+    std::cout << "Thread victory points: " << best_data.victory_points << "\n";
+    best_data.risk.info_territories();
+
+    return best_data.risk;
+}
+
+void MonteCarloRisk::find_attack(char player, unsigned int depth, unsigned int num_threads) {
+
+    if (num_threads < 1 || depth < 1) {
+        return;
+    }
+
+    struct AttackData {
+        Risk risk;
+        unsigned int victory_points;
+        Border border;
+
+        AttackData()
+            : risk(0), victory_points(0), border(Border(0, 0)) {
+        }
+        AttackData(const Risk& risk, Border border)
+            : risk(risk), victory_points(1), border(border) {
+        }
+    };
+
+    std::vector<AttackData> results(num_threads);
+    std::vector<std::thread> threads;
+
+    for (unsigned int i = 0; i < num_threads; i++) {
+        threads.emplace_back([&, i, depth, player]() {
+            Risk risk = _risk; // explicit copy here
+
+            // Reset the random number generator
+            risk.restart_gen();
+
+            // Simulate 1 random attack and return the attacked border
+            Border b = risk.simulate_attack_border(player);
+
+            // Store the risk state in data
+            AttackData data(risk, b);
+
+            // Finish this player's turn
+            risk.simulate_multi_attacks(player);
+            risk.simulate_reposition(player);
+
+            // Finish the turns of remaining players
+            auto player_order = risk.get_player_order();
+            for (auto& player_name : player_order) {
+                if (player_name > player) {
+                    risk.simulate_place_troops(player_name);
+                    risk.simulate_multi_attacks(player_name);
+                    risk.simulate_reposition(player_name);
+                }
+            }
+
+            // Run the simulation loop
+            for (unsigned int d = 0; d < depth; d++) {
+                for (auto& player_name : risk.get_player_order()) {
+                    if (risk.get_num_players() == 1) {
+                        break;
+                    }
+                    risk.simulate_place_troops(player_name);
+                    risk.simulate_multi_attacks(player_name);
+                    risk.simulate_reposition(player_name);
+                }
+                // If player still exists, add victory_points
+                for (auto& p : risk.get_player_order()) {
+                    if (p == player) {
+                        data.victory_points += risk.calculate_victory_points(player);
+                        break;
+                    }
+                }
+            }
+
+            // std::cout << data.victory_points << "\n";
+            results[i] = data;
+        });
+    }
+
+    for (auto& t : threads) {
+        t.join();
+    }
+
+    AttackData best_data;
+
+    for (auto& data : results) {
+        if (data.victory_points > best_data.victory_points) {
+            best_data.victory_points = data.victory_points;
+            best_data.border = data.border;
+            best_data.risk = data.risk;
+        }
+    }
+
+    std::cout << "Thread victory points: " << best_data.victory_points << "\n";
+    std::cout << "Attacked border: ";
+    best_data.border.info();
+    best_data.risk.info_territories();
+}
+
+Risk MonteCarloRisk::find_reposition(char player, unsigned int depth, unsigned int num_threads) {
+
+    if (num_threads < 1 || depth < 1) {
+        return Risk(0);
+    }
+
+    struct RepositionData {
+        Risk risk;
+        unsigned int victory_points;
+
+        RepositionData()
+            : risk(0), victory_points(0) {
+        }
+        RepositionData(const Risk& risk)
+            : risk(risk), victory_points(1) {
+        }
+    };
+
+    std::vector<RepositionData> results(num_threads);
+    std::vector<std::thread> threads;
+
+    for (unsigned int i = 0; i < num_threads; i++) {
+        threads.emplace_back([&, i, depth, player]() {
+            Risk risk = _risk; // explicit copy here
+
+            // Reset the random number generator
+            risk.restart_gen();
+
+            // Simulate troop repositioning randomly
+            risk.simulate_reposition(player);
+
+            // Store the risk state in data
+            RepositionData data(risk);
+
+            // Finish the turns of remaining players
+            auto player_order = risk.get_player_order();
+            for (auto& player_name : player_order) {
+                if (player_name > player) {
+                    risk.simulate_place_troops(player_name);
+                    risk.simulate_multi_attacks(player_name);
+                    risk.simulate_reposition(player_name);
+                }
+            }
+
+            // Run the simulation loop
+            for (unsigned int d = 0; d < depth; d++) {
+                for (auto& player_name : risk.get_player_order()) {
+                    if (risk.get_num_players() == 1) {
+                        break;
+                    }
+                    risk.simulate_place_troops(player_name);
+                    risk.simulate_multi_attacks(player_name);
+                    risk.simulate_reposition(player_name);
+                }
+                // If player still exists, add victory_points
+                for (auto& p : risk.get_player_order()) {
+                    if (p == player) {
+                        data.victory_points += risk.calculate_victory_points(player);
+                        break;
+                    }
+                }
+            }
+
+            // std::cout << data.victory_points << "\n";
+            results[i] = data;
+        });
+    }
+
+    for (auto& t : threads) {
+        t.join();
+    }
+
+    RepositionData best_data;
+
+    for (auto& data : results) {
+        if (data.victory_points > best_data.victory_points) {
+            best_data.victory_points = data.victory_points;
+            best_data.risk = data.risk;
+        }
+    }
+
+    std::cout << "Thread victory points: " << best_data.victory_points << "\n";
+    best_data.risk.info_territories();
+
+    return best_data.risk;
+}
+
+Risk* MonteCarloRisk::get_risk() {
+    return &_risk;
+}
+
+MonteCarloRisk::~MonteCarloRisk() = default;

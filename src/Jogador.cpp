@@ -2,194 +2,185 @@
 #include "Territorio.hpp"
 #include "Divisa.hpp"
 
-        
-        Jogador::Jogador(char nome) : 
-                _nome(nome),
-                _rodada_cartas(0), 
-                _gen(std::random_device{}()){
+Player::Player(char name) :
+    _name(name),
+    _card_round(0),
+    _gen(std::random_device{}()) {
+}
 
+char Player::get_name() const {
+    return _name;
+}
+
+unsigned int Player::get_num_cards() const {
+    return _cards.size();
+}
+
+const std::vector<uint16_t> Player::get_territory_ids() const {
+    std::vector<uint16_t> list;
+    for (auto& t : _territories) {
+        list.push_back(t.get_id());
+    }
+    return list;
+}
+
+const std::vector<std::string> Player::get_territory_names() const {
+    std::vector<std::string> list;
+    for (auto& t : _territories) {
+        list.push_back(t.get_name());
+    }
+    return list;
+}
+
+unsigned int Player::get_num_troops() const {
+    unsigned int num_troops = 0;
+    for (auto& t : _territories) {
+        num_troops += t.get_num_troops();
+    }
+    return num_troops;
+}
+
+Territory* Player::get_territory(uint16_t territory_id) {
+    for (auto& t : _territories) {
+        if (t.get_id() == territory_id) {
+            return &t;
         }
+    }
+    throw std::runtime_error("Player::get_territory(uint16_t territory_id): Territory not found for player " + _name);
+}
 
-        char Jogador::get_nome() const{
-                return _nome;
+Territory* Player::get_territory(const std::string& territory_name) {
+    for (auto& t : _territories) {
+        if (t.get_name() == territory_name) {
+            return &t;
         }
+    }
+    throw std::runtime_error("Player::get_territory(const std::string& territory_name): Territory not found for player " + _name);
+}
 
-        unsigned int Jogador::get_num_cartas() const{
-                return _cartas.size();
+void Player::add_territory(Territory territory) {
+    for (auto& t : _territories) {
+        if (t.get_id() == territory.get_id()) {
+            throw std::runtime_error("Player::add_territory(Territory territory): Territory already exists for player " + _name);
         }
+    }
+    _territories.push_back(territory);
+}
 
-        const std::vector<uint16_t> Jogador::get_id_territorios() const{
-                std::vector<uint16_t> lista;
-                for(auto& t : _territorios){
-                        lista.push_back(t.get_id());
-                }
-                return lista;
+Territory Player::remove_territory(uint16_t territory_id) {
+    for (auto it = _territories.begin(); it != _territories.end(); ++it) {
+        if (it->get_id() == territory_id) {
+            Territory removed = *it;  // make a copy
+            _territories.erase(it);   // remove from vector
+            return removed;           // return the copy
         }
-        
-        const std::vector<std::string> Jogador::get_nome_territorios() const{
-                std::vector<std::string> lista;
-                for(auto& t : _territorios){
-                        lista.push_back(t.get_nome());
-                }
-                return lista;
+    }
+
+    throw std::runtime_error("Player::remove_territory(uint16_t territory_id): Territory does not belong to player " + _name);
+}
+
+void Player::draw_card() {
+    std::uniform_int_distribution<int> dist(97, 99);
+    _cards.push_back(dist(_gen));
+}
+
+void Player::remove_cards(unsigned int n) {
+    n = std::min(n, (unsigned int)_cards.size());
+    _cards.erase(_cards.begin(), _cards.begin() + n);
+}
+
+void Player::remove_cards(char type, int qty) {
+    for (auto it = _cards.begin(); it != _cards.end() && qty > 0; ) {
+        if (*it == type) {
+            it = _cards.erase(it);
+            qty--;
+        } else {
+            ++it;
         }
+    }
+}
 
-        unsigned int Jogador::get_num_tropas() const{
-                unsigned int num_tropas = 0;
-                for(auto& t : _territorios){
-                        num_tropas += t.get_num_tropas();
-                }
-                return num_tropas;
+unsigned int Player::trade_cards() {
+    int count_a = 0, count_b = 0, count_c = 0;
+
+    for (char c : _cards) {
+        if (c == 'a') count_a++;
+        else if (c == 'b') count_b++;
+        else if (c == 'c') count_c++;
+        else throw std::runtime_error("Player::trade_cards(): invalid card");
+    }
+
+    bool traded = false;
+
+    // Priority: 3 of a kind
+    if (count_a >= 3) {
+        remove_cards('a', 3);
+        traded = true;
+    }
+    else if (count_b >= 3) {
+        remove_cards('b', 3);
+        traded = true;
+    }
+    else if (count_c >= 3) {
+        remove_cards('c', 3);
+        traded = true;
+    }
+    // Next: 1 of each
+    else if (count_a >= 1 && count_b >= 1 && count_c >= 1) {
+        remove_cards('a', 1);
+        remove_cards('b', 1);
+        remove_cards('c', 1);
+        traded = true;
+    }
+
+    if (!traded) return 0;
+
+    unsigned int troops;
+    switch (_card_round) {
+        case 0: troops = 4; break;
+        case 1: troops = 6; break;
+        case 2: troops = 8; break;
+        case 3: troops = 10; break;
+        case 4: troops = 12; break;
+        default: troops = (_card_round - 2) * 5;
+    }
+
+    _card_round++;
+    return troops;
+}
+
+void Player::info() {
+    std::cout << "Player: " << _name << "\nNumber of cards: " << _cards.size()
+              << "\nNumber of territories: " << _territories.size() << "\nTerritories:\n";
+    info_territories();
+}
+
+void Player::info_territories() {
+    for (auto& t : _territories) {
+        t.info();
+    }
+}
+
+unsigned int Player::get_troops() {
+    return (unsigned int)(_territories.size() / 2) + trade_cards();
+}
+
+void Player::place_troops(uint16_t territory_id, unsigned int quantity) {
+    for (auto& t : _territories) {
+        if (t.get_id() == territory_id) {
+            t += quantity;
+            return;
         }
+    }
+    // throw std::runtime_error("Player::place_troops(uint16_t territory_id, unsigned int quantity) Territory not found");
+}
 
-        Territorio* Jogador::get_territorio(uint16_t id_territorio){
-                for(auto& t : _territorios){
-                        if(t.get_id() == id_territorio){
-                                return &t;
-                        }
-                }
-                throw std::runtime_error("Jogador::get_territorio(uint16_t id_territorio): Não foi encontrado esse território em jogador " + _nome);
+void Player::place_troops(const std::string& territory_name, unsigned int quantity) {
+    for (auto& t : _territories) {
+        if (t.get_name() == territory_name) {
+            t += quantity;
+            return;
         }
-
-        Territorio* Jogador::get_territorio(const std::string& nome_territorio){
-                for(auto& t : _territorios){
-                        if(t.get_nome() == nome_territorio){
-                                return &t;
-                        }
-                }
-                throw std::runtime_error("Jogador::get_territorio(const std::string& nome_territorio): Não foi encontrado esse território em jogador " + _nome);
-        }
-
-
-        void Jogador::adicionar_territorio(Territorio territorio){
-                for(auto& t : _territorios){
-                        if(t.get_id() == territorio.get_id()){
-                               throw std::runtime_error("Jogador::adicionar_territorio(Territorio territorio): Já existe esse território em jogador " + _nome);
-                        }
-                }
-                _territorios.push_back(territorio);
-        }
-
-        Territorio Jogador::remover_territorio(uint16_t id_territorio) {
-                for (auto it = _territorios.begin(); it != _territorios.end(); ++it) {
-                        if (it->get_id() == id_territorio){
-                                Territorio removido = *it;   // faz a cópia
-                                _territorios.erase(it);      // remove do vetor
-                                return removido;             // devolve a cópia
-                        }
-                }
-
-                throw std::runtime_error("Jogador::remover_territorio(uint16_t id_territorio): Esse território não pertence ao jogador " + _nome);
-        }
-
-
-
-        void Jogador::sorteia_carta(){
-                std::uniform_int_distribution<int> dist(97, 99);
-                _cartas.push_back(dist(_gen));
-        }
-
-        void Jogador::remove_cartas(unsigned int n) {
-                n = std::min(n, (unsigned int)_cartas.size());
-                _cartas.erase(_cartas.begin(), _cartas.begin() + n);
-        }
-
-        void Jogador::remove_cartas(char tipo, int qtd) {
-                for (auto it = _cartas.begin(); it != _cartas.end() && qtd > 0; ) {
-                                if (*it == tipo) {
-                                it = _cartas.erase(it);
-                                qtd--;
-                        } else {
-                                ++it;
-                        }
-                }
-        }
-
-        unsigned int Jogador::trocar_cartas() {
-                int count_a = 0, count_b = 0, count_c = 0;
-
-                for (char c : _cartas) {
-                        if (c == 'a') count_a++;
-                        else if (c == 'b') count_b++;
-                        else if (c == 'c') count_c++;
-                        else throw std::runtime_error("Jogador::trocar_cartas(): carta inválida");
-                }
-
-                bool trocou = false;
-
-                // prioridade: 3 iguais
-                if (count_a >= 3) {
-                        remove_cartas('a', 3);
-                        trocou = true;
-                }
-                else if (count_b >= 3) {
-                        remove_cartas('b', 3);
-                        trocou = true;
-                }
-                else if (count_c >= 3) {
-                        remove_cartas('c', 3);
-                        trocou = true;
-                }
-                // depois: 1 de cada
-                else if (count_a >= 1 && count_b >= 1 && count_c >= 1) {
-                        remove_cartas('a', 1);
-                        remove_cartas('b', 1);
-                        remove_cartas('c', 1);
-                        trocou = true;
-                }
-
-                if (!trocou) return 0;
-
-                unsigned int tropas;
-                switch (_rodada_cartas) {
-                        case 0: tropas = 4; break;
-                        case 1: tropas = 6; break;
-                        case 2: tropas = 8; break;
-                        case 3: tropas = 10; break;
-                        case 4: tropas = 12; break;
-                        default: tropas = (_rodada_cartas - 2) * 5;
-                }
-
-                _rodada_cartas++;
-                return tropas;
-        }
-
-
-        
-        void Jogador::info(){
-                std::cout << "Jogador: " << _nome << "\nNumero de cartas: " << _cartas.size() << "\nQuantidade de territorios: " << _territorios.size() << "\nTerritorios:\n";
-                info_territorios();
-        }
-
-        void Jogador::info_territorios(){
-                for(auto& t : _territorios){
-                t.info();
-                }
-        }
-
-        
-        unsigned int Jogador::get_tropas(){
-                return (unsigned int)(_territorios.size()/2) + trocar_cartas();
-        }
-
-
-        void Jogador::posicionar_tropa(uint16_t id_territorio, unsigned int quantidade){
-                for(auto& t : _territorios){
-                        if(t.get_id() == id_territorio){
-                                t += quantidade;
-                                return;
-                        }
-                }
-                // throw std::runtime_error("Jogador::posicionar_tropa(uint16_t id_territorio, unsigned int quantidade) Território não encontrado");
-        }
-
-        void Jogador::posicionar_tropa(const std::string& nome_territorio, unsigned int quantidade){
-                for(auto& t : _territorios){
-                        if(t.get_nome() == nome_territorio){
-                                t += quantidade;
-                                return;
-                        }
-                }
-                throw std::runtime_error("Jogador::posicionar_tropa(const std::string& nome_territorio, unsigned int quantidade) Território não encontrado");
-        }
-
+    }
+    throw std::runtime_error("Player::place_troops(const std::string& territory_name, unsigned int quantity) Territory not found");
+}

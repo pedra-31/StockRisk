@@ -1,11 +1,11 @@
-# Compilador e flags
+# Compiler and flags
 GCC := g++
 GCCFLAGS := -Wall -Wextra -std=c++17
 
-# Executável de saída
+# Output executable
 TARGET := build/main.exe
 
-# Lista de todos os .cpp 
+# List of all .cpp files
 SRCS := \
 	src/Continente.cpp \
 	src/Divisa.cpp \
@@ -14,18 +14,18 @@ SRCS := \
 	src/Jogador.cpp \
 	src/MonteCarloWar.cpp \
 	src/main.cpp
-	
-# Transforma src/foo.cpp -> bin/foo.o
+
+# Transform src/foo.cpp -> bin/foo.o
 OBJS := $(SRCS:src/%.cpp=bin/%.o)
 
 all: $(TARGET)
 
-# Gerando o executável a partir dos .o
+# Build executable from .o files
 $(TARGET): $(OBJS)
 	if not exist build mkdir build
 	$(GCC) $(GCCFLAGS) $(OBJS) -o $(TARGET)
 
-# Compilando .cpp -> .o
+# Compile .cpp -> .o
 bin/%.o: src/%.cpp
 	if not exist bin mkdir bin
 	$(GCC) $(GCCFLAGS) -c $< -o $@

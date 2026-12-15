@@ -1,54 +1,50 @@
-#ifndef DIVISA_HPP
-#define DIVISA_HPP
+#ifndef BORDER_HPP
+#define BORDER_HPP
 #include <cstdint>
 #include <iostream>
 
 /**
- * @class Divisa
- * @brief Classe auxiliar, desenhada para representar as arestas entre 2 territorios de mapa 
+ * @class Border
+ * @brief Auxiliary class designed to represent edges between 2 territories on the map
  */
-class Divisa {
+class Border {
     private:
-
-    uint16_t _v1;
-    uint16_t _v2;
+        uint16_t _v1;
+        uint16_t _v2;
 
     public:
         /**
-         * @brief Construtor de Divisa
-         * @param id_v1 id do vértice 1
-         * @param id_v2 id do vértice 2
+         * @brief Border constructor
+         * @param v1_id ID of vertex 1
+         * @param v2_id ID of vertex 2
          */
-        Divisa(uint16_t id_v1, uint16_t id_v2);
+        Border(uint16_t v1_id, uint16_t v2_id);
 
-        //getters
+        // Getters
         uint16_t get_v1() const;
         uint16_t get_v2() const;
 
         /**
-         * @brief Checa se uma aresta possuim um territorio de id id_territorio 
-         * @param id_territorio id do territorio para ser procurado
-         * @return true se possui / falso se não possui
+         * @brief Checks whether an edge contains a territory with ID territory_id
+         * @param territory_id ID of the territory to search for
+         * @return true if it contains it / false otherwise
          */
-        bool tem_territorio(uint16_t id_territorio) const;
+        bool has_territory(uint16_t territory_id) const;
 
         /**
-         * @brief Checa se ids possuim adjacencia entre si
-         * @param id1 id1 do territorio para ser procurado
-         * @param id2 id2 do territorio para ser procurado
-         * @return true se possui / falso se não possui
+         * @brief Checks whether two territory IDs are adjacent to each other
+         * @param id1 First territory ID to check
+         * @param id2 Second territory ID to check
+         * @return true if adjacent / false otherwise
          */
-        bool tem_adjacencia(uint16_t id1, uint16_t id2) const;
+        bool has_adjacency(uint16_t id1, uint16_t id2) const;
 
         /**
-         * @brief Imprime as informações da classe no cout
+         * @brief Prints class information to stdout
          */
         void info();
 
-        bool operator==(const Divisa& other) const;
+        bool operator==(const Border& other) const;
 };
-
-
-
 
 #endif

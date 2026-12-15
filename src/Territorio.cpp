@@ -1,51 +1,52 @@
 #include "Territorio.hpp"
 
+Territory::Territory(uint16_t territory_id, std::string name, char player, unsigned int num_troops)
+    : _territory_id(territory_id),
+      _name(name),
+      _player(player),
+      _num_troops(num_troops) {
+}
 
+uint16_t Territory::get_id() const {
+    return _territory_id;
+}
 
-        Territorio::Territorio(uint16_t id_Territorio, std::string nome, char player, unsigned int num_tropas) 
-            : _id_Territorio(id_Territorio),
-            _nome(nome),
-            _player(player),
-            _num_tropas(num_tropas){
-        }
+std::string Territory::get_name() const {
+    return _name;
+}
 
-        uint16_t Territorio::get_id() const{
-            return _id_Territorio;
-        }
-        std::string Territorio::get_nome() const{
-            return _nome;
-        }
-        char Territorio::get_player() const{
-            return _player;
-        }
-        unsigned int Territorio::get_num_tropas() const{
-            return _num_tropas;
-        }
+char Territory::get_player() const {
+    return _player;
+}
 
-        void Territorio::set_player(char novo_player){
-            _player = novo_player;
-        }
-        void Territorio::set_tropas(unsigned int numero){
-            if(numero < 1){
-                throw std::runtime_error("Territorio::set_tropas(uint16_t numero): numero (parametro) deve ser MAIOR que 1");
-            }
-            _num_tropas = numero;
-        }
-        
-        void Territorio::info() const{
-            std::cout << "Id: " << _id_Territorio << " "
-                << "Nome: " << _nome << " "
-                << "Player: " << _player << " "
-                << "Num. tropas: " << _num_tropas << std::endl;
+unsigned int Territory::get_num_troops() const {
+    return _num_troops;
+}
 
-        }
+void Territory::set_player(char new_player) {
+    _player = new_player;
+}
 
-        Territorio& Territorio::operator+=(unsigned int x) {
-            _num_tropas += x;
-            return *this;
-        }
+void Territory::set_troops(unsigned int number) {
+    if (number < 1) {
+        throw std::runtime_error("Territory::set_troops(unsigned int number): number (parameter) must be at least 1");
+    }
+    _num_troops = number;
+}
 
-        Territorio& Territorio::operator-=(unsigned int x) {
-            _num_tropas -= x;
-            return *this;
-        }
+void Territory::info() const {
+    std::cout << "Id: " << _territory_id << " "
+              << "Name: " << _name << " "
+              << "Player: " << _player << " "
+              << "Num. troops: " << _num_troops << std::endl;
+}
+
+Territory& Territory::operator+=(unsigned int x) {
+    _num_troops += x;
+    return *this;
+}
+
+Territory& Territory::operator-=(unsigned int x) {
+    _num_troops -= x;
+    return *this;
+}

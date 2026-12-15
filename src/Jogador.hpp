@@ -1,173 +1,167 @@
-#ifndef JOGADOR_HPP
-#define JOGADOR_HPP
+#ifndef PLAYER_HPP
+#define PLAYER_HPP
 #include <iostream>
 #include <string>
 #include <vector>
 #include <cstdint>
 #include <random>
 
-class Territorio;
-class Divisa;
+class Territory;
+class Border;
 
 /**
- * @class Jogador
- * @brief Classe auxiliar, desenhada para representar um jogador de war  
+ * @class Player
+ * @brief Auxiliary class designed to represent a Risk player
  */
-class Jogador {
+class Player {
     private:
         /**
-         * @brief Nome do jogador
+         * @brief Player name
          */
-        char _nome;
+        char _name;
         /**
-         * @brief Vetor das cartas que jogador possuí
+         * @brief Vector of cards owned by the player
          */
-        std::vector<char> _cartas;
+        std::vector<char> _cards;
         /**
-         * @brief Vetor de territórios que jogador possuí
+         * @brief Vector of territories owned by the player
          */
-        std::vector<Territorio> _territorios;
+        std::vector<Territory> _territories;
         /**
-         * @brief contador das rodadas que jogador já trocou de cartas
+         * @brief Counter of rounds in which the player has traded cards
          */
-        unsigned int _rodada_cartas;
+        unsigned int _card_round;
 
         /**
-         * @brief gerador de números aleatórios
+         * @brief Random number generator
          */
         std::mt19937 _gen;
 
     public:
         /**
-         * @brief Construtor de Jogador
-         * @param nome nome do jogador
+         * @brief Player constructor
+         * @param name Player name
          */
-        Jogador(char nome);
+        Player(char name);
 
-        //getters
+        // Getters
         /**
-         * @brief retorna o nome de jogador (this)
-         * @return nome do jogador
+         * @brief Returns the name of the player (this)
+         * @return Player name
          */
-        char get_nome() const;
-
-        /**
-         * @brief Retorna a quantidade de cartas que o jogador (this) possui atualmente
-         * @return quantidade de cartas 
-         */
-        unsigned int get_num_cartas() const;
-        
-        /**
-         * @brief Acha a quantidade de tropas estacionadas que um jogador tem em todos seus territorios
-         * @return quantidade de tropas estacionadas
-         */
-        unsigned int get_num_tropas() const;
-
-    
-        /**
-         * @brief devolva a lista de id_territorios que o jogador possui
-         * @return retorna um vector com os ids
-         */
-        const std::vector<uint16_t> get_id_territorios() const;
+        char get_name() const;
 
         /**
-         * @brief devolva a lista de nomes territorios que o jogador possui
-         * @return retorna um vector com os nomes
+         * @brief Returns the number of cards the player (this) currently owns
+         * @return Number of cards
          */
-        const std::vector<std::string> get_nome_territorios() const;
+        unsigned int get_num_cards() const;
 
         /**
-         * @brief acha o territorio no vector de territorios e o retorna para somente consulta 
-         * @param id_territorio id do territorio 
-         * @return retorna um ponteiro para Territorio
+         * @brief Calculates the total number of stationed troops a player has across all territories
+         * @return Number of stationed troops
          */
-        Territorio* get_territorio(uint16_t id_territorio);
+        unsigned int get_num_troops() const;
 
         /**
-         * @brief acha o territorio no vector de territorios e o retorna
-         * @param nome_territorio nome do territorio para ser encontrado
-         * @return retorna um ponteiro para Territorio
+         * @brief Returns the list of territory IDs owned by the player
+         * @return A vector containing the territory IDs
          */
-        Territorio* get_territorio(const std::string& nome_territorio);
+        const std::vector<uint16_t> get_territory_ids() const;
 
         /**
-         * @brief Checa se uma aresta possuim um territorio de id id_territorio
-         * Joga exceção se já existe esse território em player 
-         * @param territorio (objeto) para ser adicionado
+         * @brief Returns the list of territory names owned by the player
+         * @return A vector containing the territory names
          */
-        void adicionar_territorio(Territorio territorio);
+        const std::vector<std::string> get_territory_names() const;
 
         /**
-         * @brief Retira territorio da lista de territórios de player
-         * Joga exceção se não existe
-         * @return territorio (objeto) 
+         * @brief Finds the territory in the territories vector and returns it
+         * @param territory_id Territory ID
+         * @return Pointer to Territory
          */
-        Territorio remover_territorio(uint16_t id_territorio);
-
-        
-        /**
-         * @brief Setta o número de cartas ao parâmetro
-         * @param num_cartas número de cartas a ser settado
-         */
-        void set_cartas(unsigned int num_cartas);
+        Territory* get_territory(uint16_t territory_id);
 
         /**
-         * @brief Função para remover as cartas de acordo com uma quantidade
-         * @param n quantidade de cartas para ser retirada
+         * @brief Finds the territory in the territories vector and returns it
+         * @param territory_name Territory name to find
+         * @return Pointer to Territory
          */
-        void remove_cartas(unsigned int n);
+        Territory* get_territory(const std::string& territory_name);
 
         /**
-         * @brief Função auxiliar para remover as cartas 
-         * @param tipo qual o tipo da carta a ser retirado
-         * @param qtd quantidade de cartas desse tipo para ser retirada
+         * @brief Adds a territory to the player's territory list
+         * Throws an exception if this territory already exists for the player
+         * @param territory Territory object to add
          */
-        void remove_cartas(char tipo, int qtd);
+        void add_territory(Territory territory);
 
         /**
-         * @brief Sorteia uma carta ao jogador e coloca no vector de cartas 
+         * @brief Removes a territory from the player's territory list
+         * Throws an exception if it does not exist
+         * @return Removed Territory object
          */
-        void sorteia_carta();
+        Territory remove_territory(uint16_t territory_id);
 
         /**
-         * @brief Se for possível trocar cartas: devolve o numero de tropas + aumenta o contador _rodada_cartas
-         * Se não for possível retorna 0
+         * @brief Sets the number of cards to the given parameter
+         * @param num_cards Number of cards to set
          */
-        unsigned int trocar_cartas();
+        void set_cards(unsigned int num_cards);
 
         /**
-         * @brief info de jogador e chama o info de territórios que possui
+         * @brief Removes a given number of cards
+         * @param n Number of cards to remove
+         */
+        void remove_cards(unsigned int n);
+
+        /**
+         * @brief Auxiliary function to remove cards of a specific type
+         * @param type Type of card to remove
+         * @param qty Quantity of cards of that type to remove
+         */
+        void remove_cards(char type, int qty);
+
+        /**
+         * @brief Draws a random card for the player and appends it to the cards vector
+         */
+        void draw_card();
+
+        /**
+         * @brief If trading cards is possible: returns the number of troops and increments _card_round
+         * Returns 0 if trading is not possible
+         */
+        unsigned int trade_cards();
+
+        /**
+         * @brief Prints player info and calls info on owned territories
          */
         void info();
-        
-        /**
-         * @brief info de territórios que jogador possui
-         */
-        void info_territorios();
-        
-        /**
-         * @brief acha a quantidade de tropas que um jogador tem na rodada / troca as cartes de um certo jogador
-         * @return quantidade de tropas
-         */
-        unsigned int get_tropas();
 
         /**
-         * @brief posiciona tropas do jogador no território 
-         * @param id_territorio id do território para posicionar tropas
-         * @param quantidade quantidade de tropas para ser posicionada
+         * @brief Prints info for territories owned by the player
          */
-        void posicionar_tropa(uint16_t id_territorio, unsigned int quantidade);
-        
+        void info_territories();
+
         /**
-         * @brief posiciona tropas do jogador no território 
-         * @param nome_territorio nome do território para posicionar tropas
-         * @param quantidade quantidade de tropas para ser posicionada
+         * @brief Calculates the number of troops a player receives for the round / trades cards
+         * @return Number of troops
          */
-        void posicionar_tropa(const std::string& nome_territorio, unsigned int quantidade);
-        
+        unsigned int get_troops();
+
+        /**
+         * @brief Places player troops in the territory
+         * @param territory_id ID of the territory where troops will be placed
+         * @param quantity Number of troops to place
+         */
+        void place_troops(uint16_t territory_id, unsigned int quantity);
+
+        /**
+         * @brief Places player troops in the territory
+         * @param territory_name Name of the territory where troops will be placed
+         * @param quantity Number of troops to place
+         */
+        void place_troops(const std::string& territory_name, unsigned int quantity);
 };
-
-
-
 
 #endif

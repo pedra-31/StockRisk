@@ -1,45 +1,44 @@
 #include "Continente.hpp"
 #include "Jogador.hpp"
 
-        Continente::Continente(std::string nome, unsigned int pontos_conquista, std::vector<uint16_t> vertices):
-        _nome(nome),
-        _pontos_conquista(pontos_conquista),
-        _vertices(vertices){
+Continent::Continent(std::string name, unsigned int conquest_points, std::vector<uint16_t> vertices):
+    _name(name),
+    _conquest_points(conquest_points),
+    _vertices(vertices) {
+}
 
+unsigned int Continent::get_conquest_points() const {
+    return _conquest_points;
+}
+
+const std::vector<uint16_t>& Continent::get_vertices() const {
+    return _vertices;
+}
+
+const std::string& Continent::get_name() const {
+    return _name;
+}
+
+bool Continent::owns_continent(Player* player) const {
+    const std::vector<uint16_t>& player_territories = player->get_territory_ids();
+    // Count how many vertices of the continent appear in player_territories
+    unsigned int count = 0;
+
+    for (auto continent_id : _vertices) {
+        if (std::find(player_territories.begin(), player_territories.end(), continent_id) != player_territories.end()) {
+            count++;
         }
+    }
 
-        unsigned int Continente::get_pontos_conquista() const{
-            return _pontos_conquista;
-        }
-        const std::vector<uint16_t>& Continente::get_vertices() const{
-            return _vertices;
-        }
+    // True if ALL vertices of the continent are in player_territories
+    return count == _vertices.size();
+}
 
-        const std::string& Continente::get_nome() const{
-            return _nome;
-        }
-
-        bool Continente::possui_continente(Jogador* j) const{
-            const std::vector<uint16_t>& v =  j->get_id_territorios();
-            // Conta quantos vértices do continente aparecem no vetor v
-            unsigned int count = 0;
-
-            for (auto id_cont : _vertices) {
-                if (std::find(v.begin(), v.end(), id_cont) != v.end()) {
-                    count++;
-                }
-            }
-
-            // true se TODOS os vértices do continente estão em v
-            return count == _vertices.size();
-        }
-
-
-        void Continente::info(){
-            std::cout << "Nome: " << _nome << " Pontos conquista: " << _pontos_conquista << "\n" 
-                << "Vertices: ";
-            for(int i : _vertices){
-                std::cout << i << " ";
-            }
-            std::cout << "\n\n";
-        }
+void Continent::info() {
+    std::cout << "Name: " << _name << " Conquest points: " << _conquest_points << "\n"
+              << "Vertices: ";
+    for (int id : _vertices) {
+        std::cout << id << " ";
+    }
+    std::cout << "\n\n";
+}

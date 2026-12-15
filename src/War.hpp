@@ -1,5 +1,5 @@
-#ifndef WAR_HPP
-#define WAR_HPP
+#ifndef RISK_HPP
+#define RISK_HPP
 
 #include <vector>
 #include <map>
@@ -9,184 +9,173 @@
 #include <algorithm>
 #include <random>
 
-class Territorio;
-class Divisa;
-class Continente;
-class Jogador;
-
+class Territory;
+class Border;
+class Continent;
+class Player;
 
 /**
- * @class War
- * @brief Classe principal do jogo. Funciona como jogo e funciona para as trends do algoritmo de Monte Carlo
+ * @class Risk
+ * @brief Main class of the game. Manages game state and Monte Carlo simulation operations.
  */
-class War {
+class Risk {
     private:
 
         /**
-         * @brief gerador de números aleatórios
+         * @brief Random number generator
          */
-        std::mt19937 _gen;    
+        std::mt19937 _gen;
 
         /**
-         * @brief um mapa que contém os continentes e dentro de cada continente, seus id_territórios
+         * @brief Vector containing the continents and their territory IDs
          */
-        std::vector<Continente> _continentes;
+        std::vector<Continent> _continents;
 
         /**
-         * @brief vector que contém todos os territorios (vértices)
+         * @brief Vector containing all players
          */
-        std::vector<Jogador> _jogadores;
+        std::vector<Player> _players;
 
         /**
-         * @brief vector que contém todas as divisas (arestas) (grafo não orientado)
+         * @brief Vector containing all borders (edges) (undirected graph)
          */
-        std::vector<Divisa> _divisas;
+        std::vector<Border> _borders;
 
     public:
         /**
-         * @brief Construtor de War lê os continentes
+         * @brief Risk constructor. Initializes the game with the specified number of players.
          */
-        War(int num_jogadores);
+        Risk(int num_players);
 
-        //helper de contrutor. Lê informações do arquivo caminho
-        void ler_territorios(const std::string& caminho, unsigned int num_jogadores);
-        //helper de contrutor. Lê informações do arquivo caminho
-        void ler_divisas(const std::string& caminho);
-        //helper de contrutor. Lê informações do arquivo caminho
-        void ler_continentes(const std::string& caminho);
+        // Builder helpers. Read information from file path.
+        void read_territories(const std::string& path, unsigned int num_players);
+        void read_borders(const std::string& path);
+        void read_continents(const std::string& path);
 
-        //getters
-        Jogador* get_jogador(char nome);
-        unsigned int get_num_jogadores();
-        std::vector<char> get_ordem_jogadores() const;
+        // Getters
+        Player* get_player(char name);
+        unsigned int get_num_players();
+        std::vector<char> get_player_order() const;
 
-
-        Territorio* get_territorio(const std::string& nome);
-        Territorio* get_territorio(uint16_t id_territorio);
-
+        Territory* get_territory(const std::string& name);
+        Territory* get_territory(uint16_t territory_id);
 
         /**
-         * @brief Encontra todos os ids territórios adjacentes ao território parametro
-         * @param id_territorio id do territorio para buscar territorios adjacentes
-         * @return Retorna a lista de ids
+         * @brief Finds all territory IDs adjacent to the given territory
+         * @param territory_id Territory ID to search for adjacent territories
+         * @return Returns the list of adjacent territory IDs
          */
-        std::vector<uint16_t> get_id_territorios_adjacentes(uint16_t id_territorio);
+        std::vector<uint16_t> get_adjacent_territory_ids(uint16_t territory_id);
 
         /**
-         * @brief Retorna a lista de id territórios que fazem fronteira com territórios inimigos;
-         * @param jogador nome do jogador para a ação
-         * @return Retorna a lista de ids
+         * @brief Returns the list of territory IDs that border enemy territories
+         * @param player Player identifier for the action
+         * @return Returns the list of territory IDs
          */
-        std::vector<uint16_t> get_id_territorios_adjacentes_com_inimigos(char jogador);
+        std::vector<uint16_t> get_adjacent_enemy_territory_ids(char player);
 
         /**
-         * @brief Retorna a lista de Divisas que podem ser interessantes para um ataque
-         * @param jogador nome do jogador para encontrar essas divisas
-         * @return Retorna a lista de divisas
+         * @brief Returns the list of borders that may be interesting for an attack
+         * @param player Player identifier to find those borders
+         * @return Returns the list of Border objects
          */
-        std::vector<Divisa> get_divisas_intessantes(char jogador);
+        std::vector<Border> get_interesting_borders(char player);
 
         /**
-         * @brief Faz a troca de territórios (usado só para players reais), a quantidade de tropas cai para 1
-         * @param nome_atacante nome do jogador atacando o territorio
-         * @param nome_territorio_atacado nome do território onde ocorreu a batalha
+         * @brief Transfers ownership of a territory (used for real players); troop count is set to 1
+         * @param attacker Pointer to the attacking player
+         * @param defender_territory Pointer to the territory where the battle took place
          */
-        void recebe_territorio(Jogador* j_atacante, Territorio* t_defesa);
+        void receive_territory(Player* attacker, Territory* defender_territory);
 
         /**
-         * @brief info do jogo no cout, chama todos os infos de classes componentes
+         * @brief Prints game info to stdout, calling info on all component classes
          */
         void info();
-        /**
-         * @brief info dos territórios no cout, chama somente o info de territorios
-         */
-        void info_territorios();
 
         /**
-        * @brief Reseta o gerador de numeros aleatorios
-        * @param seed seed para colocar como geradora de numeros aleatorios
-        */
+         * @brief Prints territory info to stdout
+         */
+        void info_territories();
+
+        /**
+         * @brief Resets the random number generator with a specific seed
+         * @param seed Seed for the random number generator
+         */
         void restart_gen(uint32_t seed);
 
         /**
-        * @brief Reseta o gerador de numeros aleatorios
-        */
+         * @brief Resets the random number generator
+         */
         void restart_gen();
 
-       /**
-         * @brief Calcula a quantidade de pontos de vitória de um jogador.
+        /**
+         * @brief Calculates the victory points of a player.
          *
-         * @param player Identificador do jogador.
-         * @return Quantidade de pontos de vitória calculada.
+         * @param player Player identifier.
+         * @return Calculated victory points.
          */
-        unsigned int calcular_pontos_vitoria(char player);
+        unsigned int calculate_victory_points(char player);
 
         /**
-         * @brief Escolhe aleatoriamente as posições para posicionar tropas.
+         * @brief Randomly chooses positions to place troops.
          *
-         * Simula a fase de posicionamento de tropas de um jogador,
-         * realizando escolhas aleatórias válidas de acordo com o estado do jogo.
+         * Simulates the troop placement phase of a player,
+         * making valid random choices according to the game state.
          *
-         * @param player Identificador do jogador.
+         * @param player Player identifier.
          */
-        void simular_posicionar_tropas(char player);
+        void simulate_place_troops(char player);
 
         /**
-         * @brief Escolhe aleatoriamente uma divisa para ataque.
+         * @brief Randomly chooses a border to attack.
          *
-         * Seleciona e avalia um possível ataque do jogador, retornando
-         * a divisa escolhida caso o ataque seja realizado. Caso nenhum
-         * ataque seja efetuado, retorna uma divisa inválida.
+         * Selects and evaluates a possible attack for the player, returning
+         * the chosen border if the attack is executed. If no attack
+         * is made, returns an invalid border.
          *
-         * @param player Identificador do jogador.
-         * @return Divisa escolhida para o ataque, ou uma divisa inválida se não houver ataque.
+         * @param player Player identifier.
+         * @return Border chosen for the attack, or an invalid border if no attack occurs.
          */
-        Divisa simular_atacar_divisa(char player);
+        Border simulate_attack_border(char player);
 
         /**
-         * @brief Simula um ataque de um jogador.
+         * @brief Simulates an attack by a player.
          *
-         * Executa a lógica completa de ataque do jogador, incluindo
-         * a escolha da divisa e a resolução do combate.
+         * Executes the full attack logic for the player, including
+         * border selection and combat resolution.
          *
-         * @param player Identificador do jogador.
+         * @param player Player identifier.
          */
-        void simular_atacar(char player);
+        void simulate_attack(char player);
 
         /**
-         * @brief Simula múltiplos ataques consecutivos de um jogador.
+         * @brief Simulates multiple consecutive attacks by a player.
          *
-         * Realiza uma sequência de ataques enquanto as condições
-         * para ataque forem satisfeitas.
+         * Performs a sequence of attacks while attack conditions are met.
          *
-         * @param player Identificador do jogador.
+         * @param player Player identifier.
          */
-        void simular_multi_ataques(char player);
+        void simulate_multi_attacks(char player);
 
         /**
-         * @brief Simula o reposicionamento de tropas de um jogador.
+         * @brief Simulates troop repositioning for a player.
          *
-         * Realiza movimentações de tropas entre territórios do jogador
-         * após a fase de ataque.
+         * Moves troops between the player's territories after the attack phase.
          *
-         * @param player Identificador do jogador.
+         * @param player Player identifier.
          */
-        void simular_reposicionar(char player);
+        void simulate_reposition(char player);
 
         /**
-         * @brief Remove jogadores que não possuem mais territórios.
+         * @brief Removes players who no longer own any territories.
          *
-         * Verifica o estado atual dos jogadores e elimina aqueles
-         * que não controlam nenhum território.
+         * Checks the current state of players and eliminates those
+         * who control no territories.
          */
-        void checa_jogadores();
+        void check_players();
 
-
-        ~War();   
-
+        ~Risk();
 };
-
-
-
 
 #endif

@@ -1,57 +1,54 @@
-#ifndef CONTINENTE_HPP
-#define CONTINENTE_HPP
+#ifndef CONTINENT_HPP
+#define CONTINENT_HPP
 #include <cstdint>
 #include <vector>
 #include <algorithm>
 #include <string>
 #include <iostream>
 
-class Jogador;
+class Player;
 
 /**
- * @class Continente
- * @brief Classe auxiliar, desenhada para representar os continentes do mapa
+ * @class Continent
+ * @brief Auxiliary class designed to represent the continents on the map
  */
-class Continente {
+class Continent {
     private:
         /**
-         * @brief nome do do do do do do do do do do do do do do do do do do do do do do do do do do do do do do do do do do do do do do do do do do do do do do do do do do do do do do do do do do do do continente
+         * @brief Name of the continent
          */
-        std::string _nome;
+        std::string _name;
         /**
-         * @brief valor de quanto vale o continente
+         * @brief Value of how many conquest points the continent is worth
          */
-        unsigned int _pontos_conquista;
+        unsigned int _conquest_points;
         /**
-         * @brief lista de vertices que o continente possui
+         * @brief List of vertices (territory IDs) that belong to the continent
          */
         std::vector<uint16_t> _vertices;
 
     public:
 
         /**
-         * @brief Construtor
+         * @brief Constructor
          */
-        Continente(std::string nome, unsigned int pontos_conquista, std::vector<uint16_t> vertices);
+        Continent(std::string name, unsigned int conquest_points, std::vector<uint16_t> vertices);
 
-        //getters
-        unsigned int get_pontos_conquista() const;
+        // Getters
+        unsigned int get_conquest_points() const;
         const std::vector<uint16_t>& get_vertices() const;
-        const std::string& get_nome() const;
+        const std::string& get_name() const;
 
         /**
-         * @brief função que checa se um jogador possuí todos os territórios de um continente
-         * @return True se possui, False se não possui
+         * @brief Checks whether a player owns all territories in the continent
+         * @return true if the player owns all territories, false otherwise
          */
-        bool possui_continente(Jogador* j) const;
+        bool owns_continent(Player* player) const;
 
         /**
-         * @brief Imprime as informações da classe no cout
+         * @brief Prints class information to stdout
          */
         void info();
-};  
-
-
-
+};
 
 #endif
