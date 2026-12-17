@@ -1,0 +1,1 @@
+// Congelamento, Coisas da partida, regras do jogo

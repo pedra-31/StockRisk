@@ -1,0 +1,1 @@
+// topologia do grafo -- vector de index dos territorios

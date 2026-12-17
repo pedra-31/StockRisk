@@ -14,6 +14,8 @@ class Border;
 class Continent;
 class Player;
 
+//vetores invertidos, para acessar as coisas de forma mais rapida
+
 /**
  * @class Risk
  * @brief Main class of the game. Manages game state and Monte Carlo simulation operations.
@@ -27,19 +29,9 @@ class Risk {
         std::mt19937 _gen;
 
         /**
-         * @brief Vector containing the continents and their territory IDs
-         */
-        std::vector<Continent> _continents;
-
-        /**
          * @brief Vector containing all players
          */
         std::vector<Player> _players;
-
-        /**
-         * @brief Vector containing all borders (edges) (undirected graph)
-         */
-        std::vector<Border> _borders;
 
     public:
         /**
