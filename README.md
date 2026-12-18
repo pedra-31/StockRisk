@@ -1,11 +1,13 @@
 # StockRisk
 
-## Goals
+## Purpose
 
-1. [ ] Implement a functional Risk-like game.
-    - [ ] A console to start user interation;
-    - [ ] A graph to see atual position and make plays;
+This repository exists purely for study and for its contributors to practice concepts in algorithms, graphs, game engines, and artificial intelligence. The goal is to build a Risk-like game simulation and experiment with ways to evaluate positions and choose moves.
 
-2. [ ] Implement a engine to evaluate a position. Link up with the game
+## Study Goals
 
-3. [ ] Implement a stronger engine, maybe using NNUE or NN
+- [ ] Build a functional version of the game, with console interaction and the map represented as a graph.
+- [ ] Develop an engine to evaluate positions and integrate it with the game.
+- [ ] Experiment with algorithms and AI techniques to build a stronger engine.
+
+See [AGENTS.md](AGENTS.md) for the project structure and code conventions.
