@@ -20,7 +20,7 @@ class GameState {
         //inverted indexes
         std::vector<uint16_t> _frozed_territories;
         std::vector<uint16_t> _blocked_territories;
-        std::vector<Player> _players
+        std::vector<Player> _players;
 };
 
 #endif
