@@ -5,6 +5,12 @@
 #include <iostream>
 #include <cstdint>
 
+enum class TerritoryStatus {
+    Normal,
+    Frozen,
+    Blocked
+};
+
 /**
  * @class Territory
  * @brief Auxiliary class designed to represent map vertices
@@ -16,6 +22,7 @@ class Territory {
         std::string _name;
         char _player;
         unsigned int _num_troops;
+        TerritoryStatus _status;
 
     public:
 
