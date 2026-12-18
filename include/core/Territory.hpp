@@ -23,23 +23,28 @@ class Territory {
         char _player;
         unsigned int _num_troops;
         TerritoryStatus _status;
+        bool _is_capital;
 
     public:
 
         /**
          * @brief Territory constructor
          */
-        Territory(uint16_t territory_id, std::string name, char player, unsigned int troops);
+        Territory(uint16_t territory_id, std::string name, char player, unsigned int troops, TerritoryStatus status, bool is_capital);
 
         // Getters
         uint16_t get_id() const;
         std::string get_name() const;
         char get_player() const;
         unsigned int get_num_troops() const;
+        TerritoryStatus get_status() const;
+        bool get_is_capital() const;
 
         // Setters
         void set_player(char new_player);
         void set_troops(unsigned int number);
+        void set_status(TerritoryStatus new_status);
+        void set_capital(bool new_value);
 
         /**
          * @brief Prints the vertex status to stdout

@@ -8,4 +8,4 @@
 
 2. [ ] Implement a engine to evaluate a position. Link up with the game
 
-3. [ ] Implement a stronger engine, maybe using KNN or NN
+3. [ ] Implement a stronger engine, maybe using NNUE or NN
