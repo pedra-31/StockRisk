@@ -8,7 +8,8 @@
 enum class TerritoryStatus {
     Normal,
     Frozen,
-    Blocked
+    Blocked,
+    Unknown
 };
 
 /**
@@ -30,7 +31,14 @@ class Territory {
         /**
          * @brief Territory constructor
          */
-        Territory(uint16_t territory_id, std::string name, char player, unsigned int troops, TerritoryStatus status, bool is_capital);
+        Territory(
+            uint16_t territory_id, 
+            std::string name, 
+            char player, 
+            unsigned int troops, 
+            TerritoryStatus status, 
+            bool is_capital
+        );
 
         // Getters
         uint16_t get_id() const;

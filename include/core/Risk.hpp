@@ -18,7 +18,7 @@ class Player;
 
 /**
  * @class Risk
- * @brief Main class of the game. Manages game state and Monte Carlo simulation operations.
+ * @brief Main class of the game.
  */
 class Risk {
     private:

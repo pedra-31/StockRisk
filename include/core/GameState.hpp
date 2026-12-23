@@ -4,13 +4,39 @@
 #include <vector>
 #include "Territory.hpp"
 
-struct Player{
-    char _name; 
-    std::vector<char> _cards;
-    std::vector<uint16_t> _territories;
-    unsigned int _card_round;
-}
+enum class CardType{
+    Infantry,
+    Cavalry,
+    Artillery,
+    Joker
+};
 
+/**
+ * @struct Card
+ * @brief 
+ */
+struct Card{
+    CardType type;
+    std::vector<uint16_t> card_territory_id;
+};
+
+
+/**
+ * @struct Player
+ * @brief 
+ */
+struct Player{
+    char name; 
+    std::vector<Card> cards;
+    std::vector<uint16_t> territories_id;
+    unsigned int progressive_bonus;
+};
+
+
+/**
+ * @class GameState
+ * @brief 
+ */
 class GameState {
     private:
         std::vector<Territory> _territories;
