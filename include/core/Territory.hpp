@@ -12,6 +12,10 @@ enum class TerritoryStatus {
     Unknown
 };
 
+using ArmyCount = uint16_t;
+using TerritoryId = uint16_t;
+using PlayerName = char;
+
 /**
  * @class Territory
  * @brief Auxiliary class designed to represent map vertices
@@ -19,10 +23,10 @@ enum class TerritoryStatus {
 class Territory {
     private:
 
-        uint16_t _territory_id;
+        TerritoryId _territory_id;
         std::string _name;
-        char _player;
-        unsigned int _num_troops;
+        PlayerName _player;
+        ArmyCount _armies;
         TerritoryStatus _status;
         bool _is_capital;
 
@@ -32,25 +36,25 @@ class Territory {
          * @brief Territory constructor
          */
         Territory(
-            uint16_t territory_id, 
+            TerritoryId territory_id, 
             std::string name, 
-            char player, 
-            unsigned int troops, 
+            PlayerName player, 
+            ArmyCount troops, 
             TerritoryStatus status, 
             bool is_capital
         );
 
         // Getters
-        uint16_t get_id() const;
+        TerritoryId get_id() const;
         std::string get_name() const;
-        char get_player() const;
-        unsigned int get_num_troops() const;
+        PlayerName get_player() const;
+        ArmyCount get_num_troops() const;
         TerritoryStatus get_status() const;
         bool get_is_capital() const;
 
         // Setters
         void set_player(char new_player);
-        void set_troops(unsigned int number);
+        void set_troops(ArmyCount number);
         void set_status(TerritoryStatus new_status);
         void set_capital(bool new_value);
 
@@ -62,13 +66,13 @@ class Territory {
         /**
          * @brief Overloaded +=. Adds to the number of troops stationed on the vertex
          */
-        Territory& operator+=(unsigned int x);
+        Territory& operator+=(ArmyCount x);
 
         /**
          * @brief Overloaded -=. Subtracts from the number of troops stationed on the vertex
          * Throws an exception
          */
-        Territory& operator-=(unsigned int x);
+        Territory& operator-=(ArmyCount x);
 
 };
 

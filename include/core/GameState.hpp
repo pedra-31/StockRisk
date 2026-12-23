@@ -4,6 +4,10 @@
 #include <vector>
 #include "Territory.hpp"
 
+using ArmyCount = uint16_t;
+using TerritoryId = uint16_t;
+using PlayerName = char;
+
 enum class CardType{
     Infantry,
     Cavalry,
@@ -17,7 +21,7 @@ enum class CardType{
  */
 struct Card{
     CardType type;
-    std::vector<uint16_t> card_territory_id;
+    std::vector<TerritoryId> card_territory_id;
 };
 
 
@@ -26,9 +30,9 @@ struct Card{
  * @brief 
  */
 struct Player{
-    char name; 
+    PlayerName name; 
     std::vector<Card> cards;
-    std::vector<uint16_t> territories_id;
+    std::vector<TerritoryId> territories_id;
     unsigned int progressive_bonus;
 };
 
@@ -44,8 +48,8 @@ class GameState {
         int _turn;
 
         //inverted indexes
-        std::vector<uint16_t> _frozed_territories;
-        std::vector<uint16_t> _blocked_territories;
+        std::vector<TerritoryId> _frozed_territories;
+        std::vector<TerritoryId> _blocked_territories;
         std::vector<Player> _players;
 };
 

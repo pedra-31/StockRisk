@@ -1,7 +1,14 @@
 #include "Territory.hpp"
 
-Territory::Territory(uint16_t territory_id, std::string name, char player, unsigned int num_troops)
-    : _territory_id(territory_id),
+Territory::Territory(
+            uint16_t territory_id, 
+            std::string name, 
+            char player, 
+            unsigned int troops, 
+            TerritoryStatus status, 
+            bool is_capital
+    ) :
+      _territory_id(territory_id),
       _name(name),
       _player(player),
       _num_troops(num_troops) {
