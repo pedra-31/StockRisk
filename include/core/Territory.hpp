@@ -12,6 +12,8 @@ enum class TerritoryStatus {
     Unknown
 };
 
+std::ostream& operator<<(std::ostream& os, TerritoryStatus status);
+
 using ArmyCount = uint16_t;
 using TerritoryId = uint16_t;
 using PlayerName = char;
@@ -26,7 +28,7 @@ class Territory {
         TerritoryId _territory_id;
         std::string _name;
         PlayerName _player;
-        ArmyCount _armies;
+        ArmyCount _num_troops;
         TerritoryStatus _status;
         bool _is_capital;
 
@@ -39,7 +41,7 @@ class Territory {
             TerritoryId territory_id, 
             std::string name, 
             PlayerName player, 
-            ArmyCount troops, 
+            ArmyCount num_troops, 
             TerritoryStatus status, 
             bool is_capital
         );
