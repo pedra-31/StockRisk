@@ -1,18 +1,18 @@
 # Compiler and flags
 GCC := g++
-GCCFLAGS := -Wall -Wextra -std=c++17
+GCCFLAGS := -Wall -Wextra -std=c++17 -Iinclude
 
 # Output executable
 TARGET := build/main.exe
 
 # List of all .cpp files
 SRCS := \
-	src/Continente.cpp \
-	src/Divisa.cpp \
-	src/Territorio.cpp \
-	src/War.cpp \
-	src/Jogador.cpp \
-	src/MonteCarloWar.cpp \
+	src/algorithms/MonteCarloRisk.cpp \
+	src/core/GameRules.cpp \
+	src/core/GameState.cpp \
+	src/core/Map.cpp \
+	src/core/Risk.cpp \
+	src/core/Territory.cpp \
 	src/main.cpp
 
 # Transform src/foo.cpp -> bin/foo.o
@@ -22,12 +22,12 @@ all: $(TARGET)
 
 # Build executable from .o files
 $(TARGET): $(OBJS)
-	if not exist build mkdir build
+	if not exist "$(subst /,\,$(dir $@))" mkdir "$(subst /,\,$(dir $@))"
 	$(GCC) $(GCCFLAGS) $(OBJS) -o $(TARGET)
 
 # Compile .cpp -> .o
 bin/%.o: src/%.cpp
-	if not exist bin mkdir bin
+	if not exist "$(subst /,\,$(dir $@))" mkdir "$(subst /,\,$(dir $@))"
 	$(GCC) $(GCCFLAGS) -c $< -o $@
 
 clean:
