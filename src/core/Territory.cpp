@@ -13,7 +13,7 @@ std::ostream& operator<<(std::ostream& os, TerritoryStatus status) {
 Territory::Territory(
             TerritoryId territory_id, 
             std::string name, 
-            PlayerName player, 
+            PlayerId player, 
             ArmyCount num_troops, 
             TerritoryStatus status, 
             bool is_capital
@@ -34,7 +34,7 @@ std::string Territory::get_name() const {
     return _name;
 }
 
-PlayerName Territory::get_player() const {
+PlayerId Territory::get_player() const {
     return _player;
 }
 
@@ -50,7 +50,7 @@ bool Territory::get_is_capital() const{
     return _is_capital;
 }
 
-void Territory::set_player(PlayerName new_player) {
+void Territory::set_player(PlayerId new_player) {
     _player = new_player;
 }
 

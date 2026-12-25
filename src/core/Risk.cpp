@@ -1,11 +1,13 @@
 #include "Risk.hpp"
 
-Risk::Risk(int num_players) :
-    _gen(std::random_device{}()) {
-    if (num_players == 0) { return; }
-    read_territories("../data/territorios.txt", num_players);
-    read_borders("../data/divisas.txt");
-    read_continents("../data/continentes.txt");
+Risk::Risk(
+    std::shared_ptr<const Map> map,
+    std::shared_ptr<const GameRules> rules,
+    GameState state
+) : 
+    _map(map), 
+    _rules(rules), 
+    _state(state) {     
 }
 
 void Risk::read_territories(const std::string& path, unsigned int num_players) {

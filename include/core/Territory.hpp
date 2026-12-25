@@ -16,6 +16,7 @@ std::ostream& operator<<(std::ostream& os, TerritoryStatus status);
 
 using ArmyCount = uint16_t;
 using TerritoryId = uint16_t;
+using PlayerId = uint16_t;
 using PlayerName = char;
 
 /**
@@ -27,7 +28,7 @@ class Territory {
 
         TerritoryId _territory_id;
         std::string _name;
-        PlayerName _player;
+        PlayerId _player;
         ArmyCount _num_troops;
         TerritoryStatus _status;
         bool _is_capital;
@@ -40,7 +41,7 @@ class Territory {
         Territory(
             TerritoryId territory_id, 
             std::string name, 
-            PlayerName player, 
+            PlayerId player, 
             ArmyCount num_troops, 
             TerritoryStatus status, 
             bool is_capital
@@ -49,13 +50,13 @@ class Territory {
         // Getters
         TerritoryId get_id() const;
         std::string get_name() const;
-        PlayerName get_player() const;
+        PlayerId get_player() const;
         ArmyCount get_num_troops() const;
         TerritoryStatus get_status() const;
         bool get_is_capital() const;
 
         // Setters
-        void set_player(char new_player);
+        void set_player(PlayerId new_player);
         void set_troops(ArmyCount number);
         void set_status(TerritoryStatus new_status);
         void set_capital(bool new_value);

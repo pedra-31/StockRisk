@@ -19,6 +19,7 @@ enum class FogOfWarMode {
 
 class GameRules {
 private:
+    
     GameMode _game_mode;
     CardMode _card_mode;
     FogOfWarMode _fog_of_war;
