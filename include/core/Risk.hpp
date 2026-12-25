@@ -8,11 +8,13 @@
 #include <fstream>
 #include <algorithm>
 #include <random>
+#include <memory>
 
 class Territory;
-class Border;
-class Continent;
-class Player;
+
+class GameState;
+class GameRules;
+class Map;
 
 //vetores invertidos, para acessar as coisas de forma mais rapida
 
@@ -28,16 +30,18 @@ class Risk {
          */
         std::mt19937 _gen;
 
-        /**
-         * @brief Vector containing all players
-         */
-        std::vector<Player> _players;
+        std::shared_ptr<const Map> _map;            // shared, read-only, non-owning
+        std::shared_ptr<const GameRules> _rules;    // shared, read-only, non-owning
+        GameRules _state;                           // owned, copied per thread/simulation
 
     public:
         /**
          * @brief Risk constructor. Initializes the game with the specified number of players.
          */
         Risk(int num_players);
+
+        Risk(const Map* map, const GameRules* rules, GameState state)
+        : _map(map), _rules(rules), _state(std::move(state)) {}
 
         // Builder helpers. Read information from file path.
         void read_territories(const std::string& path, unsigned int num_players);
@@ -51,27 +55,6 @@ class Risk {
 
         Territory* get_territory(const std::string& name);
         Territory* get_territory(uint16_t territory_id);
-
-        /**
-         * @brief Finds all territory IDs adjacent to the given territory
-         * @param territory_id Territory ID to search for adjacent territories
-         * @return Returns the list of adjacent territory IDs
-         */
-        std::vector<uint16_t> get_adjacent_territory_ids(uint16_t territory_id);
-
-        /**
-         * @brief Returns the list of territory IDs that border enemy territories
-         * @param player Player identifier for the action
-         * @return Returns the list of territory IDs
-         */
-        std::vector<uint16_t> get_adjacent_enemy_territory_ids(char player);
-
-        /**
-         * @brief Returns the list of borders that may be interesting for an attack
-         * @param player Player identifier to find those borders
-         * @return Returns the list of Border objects
-         */
-        std::vector<Border> get_interesting_borders(char player);
 
         /**
          * @brief Transfers ownership of a territory (used for real players); troop count is set to 1
@@ -108,56 +91,6 @@ class Risk {
          * @return Calculated victory points.
          */
         unsigned int calculate_victory_points(char player);
-
-        /**
-         * @brief Randomly chooses positions to place troops.
-         *
-         * Simulates the troop placement phase of a player,
-         * making valid random choices according to the game state.
-         *
-         * @param player Player identifier.
-         */
-        void simulate_place_troops(char player);
-
-        /**
-         * @brief Randomly chooses a border to attack.
-         *
-         * Selects and evaluates a possible attack for the player, returning
-         * the chosen border if the attack is executed. If no attack
-         * is made, returns an invalid border.
-         *
-         * @param player Player identifier.
-         * @return Border chosen for the attack, or an invalid border if no attack occurs.
-         */
-        Border simulate_attack_border(char player);
-
-        /**
-         * @brief Simulates an attack by a player.
-         *
-         * Executes the full attack logic for the player, including
-         * border selection and combat resolution.
-         *
-         * @param player Player identifier.
-         */
-        void simulate_attack(char player);
-
-        /**
-         * @brief Simulates multiple consecutive attacks by a player.
-         *
-         * Performs a sequence of attacks while attack conditions are met.
-         *
-         * @param player Player identifier.
-         */
-        void simulate_multi_attacks(char player);
-
-        /**
-         * @brief Simulates troop repositioning for a player.
-         *
-         * Moves troops between the player's territories after the attack phase.
-         *
-         * @param player Player identifier.
-         */
-        void simulate_reposition(char player);
 
         /**
          * @brief Removes players who no longer own any territories.

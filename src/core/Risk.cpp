@@ -1,8 +1,4 @@
 #include "Risk.hpp"
-#include "Territory.hpp"
-#include "Player.hpp"
-#include "Border.hpp"
-#include "Continent.hpp"
 
 Risk::Risk(int num_players) :
     _gen(std::random_device{}()) {
