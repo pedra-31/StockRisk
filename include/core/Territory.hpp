@@ -1,9 +1,8 @@
 #ifndef TERRITORY_HPP
 #define TERRITORY_HPP
 
-#include <string>
 #include <iostream>
-#include <cstdint>
+#include "Types.hpp"
 
 enum class TerritoryStatus {
     Normal,
@@ -14,42 +13,32 @@ enum class TerritoryStatus {
 
 std::ostream& operator<<(std::ostream& os, TerritoryStatus status);
 
-using ArmyCount = uint16_t;
-using TerritoryId = uint16_t;
-using PlayerId = uint16_t;
-using PlayerName = char;
-
 /**
  * @class Territory
- * @brief Auxiliary class designed to represent map vertices
+ * @brief Mutable state of a single map vertex (territory names live in Map)
  */
 class Territory {
     private:
-
         TerritoryId _territory_id;
-        std::string _name;
         PlayerId _player;
         ArmyCount _num_troops;
         TerritoryStatus _status;
         bool _is_capital;
 
     public:
-
         /**
          * @brief Territory constructor
          */
         Territory(
-            TerritoryId territory_id, 
-            std::string name, 
-            PlayerId player, 
-            ArmyCount num_troops, 
-            TerritoryStatus status, 
-            bool is_capital
+            TerritoryId territory_id,
+            PlayerId player,
+            ArmyCount num_troops,
+            TerritoryStatus status = TerritoryStatus::Normal,
+            bool is_capital = false
         );
 
         // Getters
         TerritoryId get_id() const;
-        std::string get_name() const;
         PlayerId get_player() const;
         ArmyCount get_num_troops() const;
         TerritoryStatus get_status() const;
@@ -76,7 +65,6 @@ class Territory {
          * Throws an exception
          */
         Territory& operator-=(ArmyCount x);
-
 };
 
 #endif
