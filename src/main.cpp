@@ -2,12 +2,7 @@
 #include <sstream>
 #include <string>
 
-#include "MonteCarloRisk.hpp"
-#include "Player.hpp"
 #include "Risk.hpp"
-#include "Continent.hpp"
-#include "Border.hpp"
-#include "Territory.hpp"
 
 
 /**
@@ -20,7 +15,7 @@
  */
 int main() {
 
-    Risk main_risk(2);
+    Risk main_risk();
 
     std::string line;
     std::string command;
@@ -61,7 +56,7 @@ int main() {
             std::string territory_name;
             iss >> territory_name;
             try {
-                main_risk.get_territory(territory_name)->info();
+                main_risk.get_state().get_territory(territory_name).info();
             } catch (std::runtime_error&) {
                 std::cout << "Territory not found\n";
             }

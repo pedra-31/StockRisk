@@ -70,6 +70,11 @@ class Risk {
 
     public:
         /**
+         * @brief Default constructor.
+         */
+        Risk();
+
+        /**
          * @brief Risk constructor. Initializes the game with a fixed map, fixed rules, and the initial state.
          */
         Risk(std::shared_ptr<const Map> map, std::shared_ptr<const GameRules> rules, GameState state);

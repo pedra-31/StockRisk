@@ -28,7 +28,6 @@ private:
     bool _blocked_territories;
     bool _territory_card_bonus;
 
-    unsigned int _initial_armies;
     unsigned int _max_players;
 };
 
