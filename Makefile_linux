@@ -1,104 +1,73 @@
-# Variables
-TARGET := build/main.exe
+# Compiler and flags
+CXX       := g++
+CXXFLAGS  := -Wall -Wextra -std=c++17 -Iinclude -MMD -MP
+TESTFLAGS := $(CXXFLAGS) -Itests
+SANFLAGS  := -g -O1 -fsanitize=address,undefined -fno-omit-frame-pointer
 
-GCC := g++
-GCCFLAGS := -Wall -Wextra -std=c++17 -Iinclude
-TEST_FLAGS := $(GCCFLAGS) -Itests
-SAN_FLAGS := -g -O1 -fsanitize=address,undefined -fno-omit-frame-pointer
+# Source discovery by folder (src/main.cpp is the console entry point)
+SRC_DIRS  := src/core src/engine src/algorithms
+TEST_DIRS := tests tests/core tests/engine tests/algorithms
 
-# List of all .cpp files
-SRCS := \
-	src/algorithms/MonteCarloRisk.cpp \
-	src/core/GameRules.cpp \
-	src/core/GameState.cpp \
-	src/core/Map.cpp \
-	src/core/Risk.cpp \
-	src/core/Territory.cpp \
-	src/main.cpp
+MAIN_SRC  := src/main.cpp
+LIB_SRCS  := $(foreach dir,$(SRC_DIRS),$(wildcard $(dir)/*.cpp))
+TEST_SRCS := $(foreach dir,$(TEST_DIRS),$(wildcard $(dir)/*.cpp))
 
-# Transform src/foo.cpp -> bin/foo.o
-OBJS := $(SRCS:src/%.cpp=bin/%.o)
+# Object files
+MAIN_OBJ      := bin/main.o
+LIB_OBJS      := $(LIB_SRCS:src/%.cpp=bin/%.o)
+LIB_SAN_OBJS  := $(LIB_SRCS:src/%.cpp=bin/san/%.o)
+TEST_OBJS     := $(TEST_SRCS:tests/%.cpp=bin/tests/%.o)
+TEST_SAN_OBJS := $(TEST_SRCS:tests/%.cpp=bin/tests_san/%.o)
 
-# Per-module source dependencies for tests.
-# Uncomment or add .cpp files here as each module's implementation becomes ready.
-TERRITORY_SRCS  := # src/core/Territory.cpp
-GAMESTATE_SRCS  := # src/core/GameState.cpp src/core/Territory.cpp
-MAP_SRCS        := # src/core/Map.cpp
-GAMERULES_SRCS  := # src/core/GameRules.cpp
-RISK_SRCS       := # src/core/Risk.cpp src/core/GameState.cpp src/core/Territory.cpp src/core/Map.cpp src/core/GameRules.cpp
-MONTECARLO_SRCS := # src/algorithms/MonteCarloRisk.cpp src/core/Risk.cpp src/core/GameState.cpp src/core/Territory.cpp src/core/Map.cpp src/core/GameRules.cpp
+# Executables
+TARGET      := build/main.exe
+TEST_TARGET := build/tests/run_tests
+SAN_TARGET  := build/tests_san/run_tests
 
-TEST_MAIN_OBJ     := bin/tests/TestMain.o
-TEST_MAIN_SAN_OBJ := bin/tests_san/TestMain.o
-
-TEST_SUITES := \
-	test-territory \
-	test-gamestate \
-	test-map \
-	test-gamerules \
-	test-risk \
-	test-montecarlo
-
-TEST_SAN_SUITES := $(addsuffix -san,$(TEST_SUITES))
+# Optional doctest arguments (e.g. make -f Makefile_linux test TEST_ARGS="-sf=*TestMap.cpp")
+TEST_ARGS ?=
 
 all: $(TARGET)
 
-# Build executable from .o files
-$(TARGET): $(OBJS)
+$(TARGET): $(LIB_OBJS) $(MAIN_OBJ)
 	@mkdir -p $(dir $@)
-	$(GCC) $(GCCFLAGS) $(OBJS) -o $(TARGET)
+	$(CXX) $(CXXFLAGS) $^ -o $@
 
-# Compile .cpp -> .o
+$(TEST_TARGET): $(LIB_OBJS) $(TEST_OBJS)
+	@mkdir -p $(dir $@)
+	$(CXX) $(TESTFLAGS) $^ -o $@
+
+$(SAN_TARGET): $(LIB_SAN_OBJS) $(TEST_SAN_OBJS)
+	@mkdir -p $(dir $@)
+	$(CXX) $(TESTFLAGS) $(SANFLAGS) $^ -o $@
+
+test: $(TEST_TARGET)
+	./$(TEST_TARGET) $(TEST_ARGS)
+
+test-san: $(SAN_TARGET)
+	./$(SAN_TARGET) $(TEST_ARGS)
+
+# Compilation rules
 bin/%.o: src/%.cpp
 	@mkdir -p $(dir $@)
-	$(GCC) $(GCCFLAGS) -c $< -o $@
+	$(CXX) $(CXXFLAGS) -c $< -o $@
 
-# Compile .cpp -> .o with sanitizers (ASan + UBSan)
 bin/san/%.o: src/%.cpp
 	@mkdir -p $(dir $@)
-	$(GCC) $(GCCFLAGS) $(SAN_FLAGS) -c $< -o $@
+	$(CXX) $(CXXFLAGS) $(SANFLAGS) -c $< -o $@
 
-# Compile test .cpp -> .o
 bin/tests/%.o: tests/%.cpp
 	@mkdir -p $(dir $@)
-	$(GCC) $(TEST_FLAGS) -c $< -o $@
+	$(CXX) $(TESTFLAGS) -c $< -o $@
 
-# Compile test .cpp -> .o with sanitizers (ASan + UBSan)
 bin/tests_san/%.o: tests/%.cpp
 	@mkdir -p $(dir $@)
-	$(GCC) $(TEST_FLAGS) $(SAN_FLAGS) -c $< -o $@
-
-# Generates normal and sanitizer targets for an independent module test suite:
-#   $(call DEFINE_TEST_SUITE,<name>,<test_cpp>,<module_srcs>)
-define DEFINE_TEST_SUITE
-build/tests/test-$(1): $(TEST_MAIN_OBJ) $(patsubst tests/%.cpp,bin/tests/%.o,$(2)) $(patsubst src/%.cpp,bin/%.o,$(3))
-	@mkdir -p $$(dir $$@)
-	$$(GCC) $$(TEST_FLAGS) $$^ -o $$@
-
-test-$(1): build/tests/test-$(1)
-	./build/tests/test-$(1)
-
-build/tests_san/test-$(1): $(TEST_MAIN_SAN_OBJ) $(patsubst tests/%.cpp,bin/tests_san/%.o,$(2)) $(patsubst src/%.cpp,bin/san/%.o,$(3))
-	@mkdir -p $$(dir $$@)
-	$$(GCC) $$(TEST_FLAGS) $$(SAN_FLAGS) $$^ -o $$@
-
-test-$(1)-san: build/tests_san/test-$(1)
-	./build/tests_san/test-$(1)
-endef
-
-$(eval $(call DEFINE_TEST_SUITE,territory,tests/core/TestTerritory.cpp,$(TERRITORY_SRCS)))
-$(eval $(call DEFINE_TEST_SUITE,gamestate,tests/core/TestGameState.cpp,$(GAMESTATE_SRCS)))
-$(eval $(call DEFINE_TEST_SUITE,map,tests/core/TestMap.cpp,$(MAP_SRCS)))
-$(eval $(call DEFINE_TEST_SUITE,gamerules,tests/core/TestGameRules.cpp,$(GAMERULES_SRCS)))
-$(eval $(call DEFINE_TEST_SUITE,risk,tests/core/TestRisk.cpp,$(RISK_SRCS)))
-$(eval $(call DEFINE_TEST_SUITE,montecarlo,tests/algorithms/TestMonteCarloRisk.cpp,$(MONTECARLO_SRCS)))
-
-test: $(TEST_SUITES)
-
-test-san: $(TEST_SAN_SUITES)
+	$(CXX) $(TESTFLAGS) $(SANFLAGS) -c $< -o $@
 
 clean:
-	rm -rf bin
-	rm -rf build
+	rm -rf bin build
 
-.PHONY: all clean test test-san $(TEST_SUITES) $(TEST_SAN_SUITES)
+DEPS := $(MAIN_OBJ:.o=.d) $(LIB_OBJS:.o=.d) $(LIB_SAN_OBJS:.o=.d) $(TEST_OBJS:.o=.d) $(TEST_SAN_OBJS:.o=.d)
+-include $(DEPS)
+
+.PHONY: all test test-san clean

@@ -34,12 +34,12 @@ Keep headers in `include/`, implementations in `src/`, and tests in `tests/`, pr
 
 ## Testing (Linux)
 
-Tests are built and run per module through `Makefile_linux`, so each component can be compiled and verified independently without linking the entire project.
+`Makefile_linux` automatically discovers `.cpp` files by folder (`src/core`, `src/engine`, `src/algorithms`, and `tests/...`). `src/main.cpp` is linked only into the console executable (`build/main.exe`), while tests link all library sources into `build/tests/run_tests`.
 
-- Run all test suites: `make -f Makefile_linux test`
-- Run a single module suite: `make -f Makefile_linux test-territory` (also available: `test-gamestate`, `test-map`, `test-gamerules`, `test-risk`, `test-montecarlo`)
-- Run all test suites with AddressSanitizer and UndefinedBehaviorSanitizer (`-fsanitize=address,undefined`): `make -f Makefile_linux test-san` (or `test-<module>-san` for a single suite)
-- When implementing a module, add its `.cpp` source dependencies to the corresponding `*_SRCS` variable in `Makefile_linux` and replace the placeholder `TEST_CASE` in `tests/`.
+- Run all tests: `make -f Makefile_linux test`
+- Filter tests by file or test case (via `doctest` flags): `make -f Makefile_linux test TEST_ARGS="-sf=*TestMap.cpp"` or `make -f Makefile_linux test TEST_ARGS="-tc=*territory*"`
+- Run tests with AddressSanitizer and UndefinedBehaviorSanitizer (`-fsanitize=address,undefined`): `make -f Makefile_linux test-san`
+- Clean build artifacts: `make -f Makefile_linux clean`
 
 ## Project Scope
 
