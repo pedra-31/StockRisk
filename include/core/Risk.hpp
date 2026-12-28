@@ -85,6 +85,7 @@ class Risk {
         const Player* get_player(PlayerId player_id) const;
 
         const GameState& get_state() const;
+        GameState& get_mutable_state();
         const Map& get_map() const;
         const GameRules& get_rules() const;
 
